@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createGame, roll as rollGame, movePawn, skipTurn } from './game/engine';
 import {
   SafeAreaView,
   View,
@@ -68,15 +69,29 @@ function Board() {
 export default function App() {
   const [language, setLanguage] = useState('fr');
   const [screen, setScreen] = useState('home');
-  const [dice, setDice] = useState(1);
-  const [turn, setTurn] = useState(0);
+  const [game, setGame] = useState(createGame);
   const [rolls, setRolls] = useState(0);
+  const dice = game.dice || 1;
+  const turn = game.currentPlayer;
   const t = translations[language];
 
+  function startGame() {
+    setGame(createGame());
+    setScreen('game');
+  }
+
   function rollDice() {
-    setDice(1 + Math.floor(Math.random() * 6));
-    setRolls(v => v + 1);
-    setTurn(v => (v + 1) % 4);
+    if (game.dice !== null || game.status !== 'playing') return;
+    setGame(current => rollGame(current));
+    setRolls(value => value + 1);
+  }
+
+  function choosePawn(index) {
+    setGame(current => movePawn(current, index));
+  }
+
+  function passTurn() {
+    setGame(current => skipTurn(current));
   }
 
   return (
@@ -97,7 +112,7 @@ export default function App() {
               <Text style={styles.heroIcon}>🎲</Text>
               <Text style={styles.heroTitle}>Prêt à jouer ?</Text>
               <Text style={styles.heroSub}>Le plaisir du Ludo, aux couleurs du Mali.</Text>
-              <Pressable style={styles.primary} onPress={() => setScreen('game')}>
+              <Pressable style={styles.primary} onPress={startGame}>
                 <Text style={styles.primaryText}>{t.play}  →</Text>
               </Pressable>
             </View>
@@ -141,10 +156,38 @@ export default function App() {
             <Board />
             <View style={styles.dicePanel}>
               <View><Text style={styles.turnLabel}>{t.turn.toUpperCase()}</Text><Text style={styles.turnName}>{labels[turn]}</Text></View>
-              <View style={styles.die}><Text style={styles.dieText}>{['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1]}</Text></View>
+              <View style={styles.die}><Text style={styles.dieText}>{game.dice ? ['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1] : '—'}</Text></View>
             </View>
-            <Pressable style={styles.primary} onPress={rollDice}><Text style={styles.primaryText}>{t.roll}  🎲</Text></Pressable>
-            <Text style={styles.note}>Aperçu de l'interface : les règles complètes et le déplacement des pions seront intégrés dans la prochaine version.</Text>
+            <Text style={styles.note}>{game.message}</Text>
+            {game.status === 'finished' ? (
+              <Pressable style={styles.primary} onPress={startGame}><Text style={styles.primaryText}>NOUVELLE PARTIE  ↻</Text></Pressable>
+            ) : game.dice === null ? (
+              <Pressable style={styles.primary} onPress={rollDice}><Text style={styles.primaryText}>{t.roll}  🎲</Text></Pressable>
+            ) : game.validPawns.length > 0 ? (
+              <View style={styles.pawnPanel}>
+                <Text style={styles.pawnTitle}>CHOISISSEZ UN PION</Text>
+                <View style={styles.pawnRow}>
+                  {game.validPawns.map(index => (
+                    <Pressable key={index} style={[styles.pawnButton, { borderColor: colors[turn] }]} onPress={() => choosePawn(index)}>
+                      <Text style={[styles.pawnButtonText, { color: colors[turn] }]}>PION {index + 1}</Text>
+                      <Text style={styles.pawnProgress}>{game.pawns[turn][index] === -1 ? 'BASE' : `Case ${game.pawns[turn][index]}/56`}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : (
+              <Pressable style={styles.secondary} onPress={passTurn}><Text style={styles.secondaryText}>PASSER LE TOUR</Text></Pressable>
+            )}
+            <View style={styles.scorePanel}>
+              {labels.map((name, player) => (
+                <View key={player} style={styles.scoreRow}>
+                  <View style={[styles.dot, { backgroundColor: colors[player] }]} />
+                  <Text style={styles.scoreName}>{name}</Text>
+                  <Text style={styles.scoreValue}>{game.pawns[player].filter(position => position === 56).length}/4 arrivés</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.note}>Les pions peuvent maintenant sortir avec un 6, avancer, capturer et rejoindre l'arrivée. Le plateau graphique sera perfectionné ensuite.</Text>
           </>
         )}
       </ScrollView>
@@ -175,5 +218,6 @@ const styles = StyleSheet.create({
   gameHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }, back: { color: C.green, fontWeight: '800' }, round: { color: C.muted, fontWeight: '800' },
   players: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 }, playerPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#274232', borderRadius: 20, paddingVertical: 7, paddingHorizontal: 10 }, dot: { width: 9, height: 9, borderRadius: 5 }, playerText: { color: C.cream, fontSize: 11, fontWeight: '800' },
   board: { backgroundColor: C.cream, padding: 5, borderRadius: 12, aspectRatio: 1, width: '100%', overflow: 'hidden' }, boardRow: { flex: 1, flexDirection: 'row' }, tile: { flex: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', gap: 13, margin: 2 }, homeEmoji: { color: '#FFFFFF', fontSize: 25, fontWeight: '900' }, trackVertical: { flex: 1, justifyContent: 'space-around', alignItems: 'stretch' }, trackCell: { flex: 1, backgroundColor: '#FFFFFF', borderWidth: 0.5, borderColor: '#D4D4D4', margin: 1 }, boardMiddle: { flex: 1, flexDirection: 'row' }, trackHorizontal: { flex: 2, flexDirection: 'column', justifyContent: 'space-around' }, centerStar: { flex: 2, backgroundColor: '#E8E2D1', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#C6BFAF' }, star: { fontSize: 35, color: C.gold }, centerText: { color: '#25372C', fontWeight: '900', letterSpacing: 2, fontSize: 11 },
+  pawnPanel: { backgroundColor: C.panel, borderRadius: 16, padding: 14, marginTop: 12 }, pawnTitle: { color: C.gold, fontSize: 11, fontWeight: '900', letterSpacing: 1, marginBottom: 10 }, pawnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, pawnButton: { borderWidth: 1, borderRadius: 12, padding: 11, minWidth: '47%', backgroundColor: C.panel2 }, pawnButtonText: { fontWeight: '900', fontSize: 12 }, pawnProgress: { color: C.muted, fontSize: 10, marginTop: 4 }, secondary: { backgroundColor: C.panel2, borderRadius: 14, padding: 16, marginTop: 12, alignItems: 'center' }, secondaryText: { color: C.gold, fontWeight: '900' }, scorePanel: { backgroundColor: C.panel, borderRadius: 15, padding: 13, marginTop: 14 }, scoreRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5, gap: 9 }, scoreName: { color: C.cream, flex: 1, fontSize: 12 }, scoreValue: { color: C.muted, fontSize: 11 },
   dicePanel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.panel, padding: 15, borderRadius: 17, marginTop: 16, marginBottom: 5 }, turnLabel: { color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 1 }, turnName: { color: C.cream, fontSize: 16, fontWeight: '900', marginTop: 4 }, die: { width: 54, height: 54, backgroundColor: C.cream, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, dieText: { fontSize: 39, color: '#15251B' }, note: { color: C.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 14 }
 });
