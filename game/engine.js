@@ -114,3 +114,8 @@ export function getPawnPosition(player, progress) {
   if (progress >= 51) return { zone: 'home', index: progress - 51 };
   return { zone: 'track', index: getTrackIndex(player, progress) };
 }
+
+export function skipTurn(game) {
+  if (game.status !== 'playing' || game.dice === null || game.validPawns.length > 0) return game;
+  return nextPlayer(game, false);
+}
