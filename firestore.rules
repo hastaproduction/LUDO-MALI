@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      // Chaque joueur peut uniquement lire et modifier son propre profil.
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'playerName', 'playerAvatar', 'wins', 'gamesPlayed', 'points',
+          'coins', 'ownedAvatars', 'lastBonusDate', 'language',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.playerName is string
+        && request.resource.data.playerName.size() <= 18
+        && request.resource.data.playerAvatar is string
+        && request.resource.data.wins is int
+        && request.resource.data.gamesPlayed is int
+        && request.resource.data.points is int
+        && request.resource.data.coins is int
+        && request.resource.data.ownedAvatars is list
+        && request.resource.data.ownedAvatars.size() <= 20
+        && (request.resource.data.lastBonusDate == null
+          || request.resource.data.lastBonusDate is string)
+        && request.resource.data.language in ['fr', 'bm', 'en'];
+      
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
