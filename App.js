@@ -369,7 +369,7 @@ export default function App() {
             <View style={styles.authCard}>
               <Text style={styles.authEmoji}>🔐</Text>
               <Text style={styles.authTitle}>{authMode === 'register' ? 'Créer mon compte' : 'Bienvenue !'}</Text>
-              <Text style={styles.authSubtitle}>Retrouve ton identité de joueur sur tes appareils.</Text>
+              <Text style={styles.authSubtitle}>Crée un compte sécurisé pour préparer la synchronisation de ton profil.</Text>
               {!firebaseConfigured ? (
                 <Text style={styles.authWarning}>Configuration nécessaire : crée un projet Firebase, active l’authentification par e-mail/mot de passe, puis renseigne les paramètres dans firebase.js.</Text>
               ) : null}
@@ -457,7 +457,7 @@ export default function App() {
             </View>
             <Pressable style={styles.menuCard} onPress={() => { setAuthMessage(''); setScreen('auth'); }}>
               <Text style={styles.menuIcon}>👤</Text>
-              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{authUser ? 'Compte connecté' : 'Créer un compte / Se connecter'}</Text><Text style={styles.menuSub}>{authUser ? authUser.email : 'Sauvegarde en ligne bientôt disponible'}</Text></View>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{authUser ? 'Compte connecté' : 'Créer un compte / Se connecter'}</Text><Text style={styles.menuSub}>{authUser ? authUser.email : 'Accès sécurisé à ton compte joueur'}</Text></View>
               <Text style={styles.arrow}>›</Text>
             </Pressable>
             <View style={styles.walletBar}>
