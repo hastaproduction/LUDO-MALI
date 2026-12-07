@@ -4,7 +4,7 @@ export const PLAYER_NAMES = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4'];
 export const START_OFFSETS = [0, 13, 26, 39];
 export const SAFE_SQUARES = [0, 8, 13, 21, 26, 34, 39, 47];
 export const TRACK_LENGTH = 52;
-export const FINISH_PROGRESS = 56; // 0 à 50 sur la piste, 51 à 56 dans la ligne d'arrivée.
+export const FINISH_PROGRESS = 56; // 0 à 50 sur la piste, 51 à 55 dans la ligne d'arrivée.
 
 export function createGame() {
   return {
@@ -20,11 +20,13 @@ export function createGame() {
 }
 
 export function getTrackIndex(player, progress) {
-  if (progress < 0 || progress > 50) return null;
+  if (!Number.isInteger(player) || player < 0 || player > 3) return null;
+  if (!Number.isInteger(progress) || progress < 0 || progress > 50) return null;
   return (START_OFFSETS[player] + progress) % TRACK_LENGTH;
 }
 
 export function getValidPawns(game, player, dice) {
+  if (!game?.pawns?.[player] || !Number.isInteger(dice) || dice < 1 || dice > 6) return [];
   const pawns = game.pawns[player];
   const valid = [];
   pawns.forEach((progress, pawnIndex) => {
@@ -33,14 +35,17 @@ export function getValidPawns(game, player, dice) {
       if (dice === 6) valid.push(pawnIndex);
       return;
     }
-    if (progress + dice <= FINISH_PROGRESS) valid.push(pawnIndex);
+    if (Number.isInteger(progress) && progress >= 0 && progress < FINISH_PROGRESS &&
+        progress + dice <= FINISH_PROGRESS) valid.push(pawnIndex);
   });
   return valid;
 }
 
 export function roll(game, random = Math.random) {
   if (game.status !== 'playing' || game.dice !== null) return game;
-  const dice = 1 + Math.floor(random() * 6);
+  const sample = random();
+  if (!Number.isFinite(sample) || sample < 0) return game;
+  const dice = Math.min(6, 1 + Math.floor(sample * 6));
   const validPawns = getValidPawns(game, game.currentPlayer, dice);
   return {
     ...game,
@@ -53,27 +58,29 @@ export function roll(game, random = Math.random) {
 }
 
 function nextPlayer(game, extraTurn = false) {
+  const next = extraTurn ? game.currentPlayer : (game.currentPlayer + 1) % 4;
   return {
     ...game,
-    currentPlayer: extraTurn ? game.currentPlayer : (game.currentPlayer + 1) % 4,
+    currentPlayer: next,
     dice: null,
     validPawns: [],
     turns: game.turns + (extraTurn ? 0 : 1),
     message: extraTurn
       ? `Joueur ${game.currentPlayer + 1} : rejouez !`
-      : `Joueur ${(game.currentPlayer + 1) % 4 + 1} : à vous`
+      : `Joueur ${next + 1} : à vous`
   };
 }
 
 export function movePawn(game, pawnIndex) {
-  if (game.status !== 'playing' || game.dice === null) return game;
-  if (!game.validPawns.includes(pawnIndex)) return game;
+  if (game.status !== 'playing' || !Number.isInteger(game.dice) ||
+      game.dice < 1 || game.dice > 6 || !game.validPawns.includes(pawnIndex)) return game;
 
   const player = game.currentPlayer;
   const dice = game.dice;
   const pawns = game.pawns.map(row => [...row]);
   const oldProgress = pawns[player][pawnIndex];
   const newProgress = oldProgress === -1 ? 0 : oldProgress + dice;
+  if (oldProgress < -1 || oldProgress >= FINISH_PROGRESS || newProgress > FINISH_PROGRESS) return game;
   pawns[player][pawnIndex] = newProgress;
 
   let captured = false;
@@ -117,8 +124,9 @@ export function movePawn(game, pawnIndex) {
 export function getPawnPosition(player, progress) {
   if (progress === -1) return { zone: 'base', index: null };
   if (progress === FINISH_PROGRESS) return { zone: 'finished', index: null };
-  if (progress >= 51) return { zone: 'home', index: progress - 51 };
-  return { zone: 'track', index: getTrackIndex(player, progress) };
+  if (progress >= 51 && progress <= 55) return { zone: 'home', index: progress - 51 };
+  if (progress >= 0 && progress <= 50) return { zone: 'track', index: getTrackIndex(player, progress) };
+  return { zone: 'invalid', index: null };
 }
 
 export function skipTurn(game) {
