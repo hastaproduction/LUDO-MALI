@@ -136,8 +136,9 @@ export function chooseAIPawn(game, difficulty = 'medium', random = Math.random) 
   if (!candidates.length || game.dice === null) return null;
 
   if (difficulty === 'easy') {
-    const sample = Number.isFinite(random()) ? random() : 0;
-    return candidates[Math.min(candidates.length - 1, Math.floor(Math.max(0, sample) * candidates.length))];
+    const sample = random();
+    const safeSample = Number.isFinite(sample) ? Math.min(0.999999, Math.max(0, sample)) : 0;
+    return candidates[Math.floor(safeSample * candidates.length)];
   }
 
   let bestPawn = candidates[0];
