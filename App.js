@@ -301,7 +301,7 @@ export default function App() {
                 </View>
               ))}
             </View>
-            <Text style={styles.note}>Les pions peuvent maintenant sortir avec un 6, avancer, capturer et rejoindre l'arrivée. Le plateau graphique sera perfectionné ensuite.</Text>
+            <Text style={styles.note}>Plateau 15 × 15 : 52 cases de parcours, quatre bases et quatre couloirs d'arrivée.</Text>
           </>
         )}
       </ScrollView>
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
   gridRow: { flex: 1, flexDirection: 'row' },
   gridCell: { flex: 1, borderWidth: 0.35, borderColor: '#B9B3A4', alignItems: 'center', justifyContent: 'center' },
   gridTokens: { width: '100%', height: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 1 },
-  gridPawn: { width: '43%', height: '43%', borderRadius: 20, borderWidth: 1 },
+  gridPawn: { width: '78%', height: '78%', borderRadius: 20, borderWidth: 1 },
   centerMark: { fontSize: 7 },
   homePawns: { width: '76%', aspectRatio: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 8, padding: 7, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   pawnDot: { width: 25, height: 25, borderRadius: 13, alignItems: 'center', justifyContent: 'center', elevation: 2 },
