@@ -105,7 +105,13 @@ export function movePawn(game, pawnIndex) {
 
   if (won) return { ...updated, dice: null, validPawns: [] };
   // Un 6, une capture ou une arrivée donne un tour supplémentaire.
-  return nextPlayer(updated, dice === 6 || captured || newProgress === FINISH_PROGRESS);
+  const result = nextPlayer(updated, dice === 6 || captured || newProgress === FINISH_PROGRESS);
+  return {
+    ...result,
+    message: captured ? 'Pion adverse renvoyé à la base ! Vous rejouez.'
+      : newProgress === FINISH_PROGRESS ? 'Un pion est arrivé ! Vous rejouez.'
+      : result.message
+  };
 }
 
 export function getPawnPosition(player, progress) {
