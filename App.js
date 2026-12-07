@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { auth, firebaseConfigured, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from './firebase';
 import { createGame, roll as rollGame, movePawn, skipTurn, getTrackIndex, chooseAIPawn } from './game/engine';
 import { TRACK_CELLS, HOME_LANES, BASE_SLOTS } from './game/board';
 import {
@@ -152,6 +153,12 @@ export default function App() {
   const [storageLoaded, setStorageLoaded] = useState(false);
   const dailyBonusClaimed = lastBonusDate === getTodayKey();
   const [shopMessage, setShopMessage] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authMode, setAuthMode] = useState('login');
+  const [authUser, setAuthUser] = useState(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState('');
   const resultRecorded = useRef(false);
   const [isRolling, setIsRolling] = useState(false);
   const diceAnimation = useRef(new Animated.Value(0)).current;
@@ -189,12 +196,63 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!firebaseConfigured || !auth) return;
+    const unsubscribe = onAuthStateChanged(auth, user => setAuthUser(user));
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
     if (!storageLoaded) return;
     const playerData = { playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language };
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(playerData)).catch(error => {
       console.warn('Impossible de sauvegarder les données du joueur :', error);
     });
   }, [storageLoaded, playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language]);
+
+  async function submitAuth() {
+    if (!firebaseConfigured || !auth) {
+      setAuthMessage('Firebase n’est pas encore configuré. Ajoute les identifiants de ton projet dans firebase.js.');
+      return;
+    }
+    if (!authEmail.trim() || !authPassword) {
+      setAuthMessage('Entre ton adresse e-mail et ton mot de passe.');
+      return;
+    }
+    if (authPassword.length < 6) {
+      setAuthMessage('Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
+    setAuthBusy(true);
+    setAuthMessage('');
+    try {
+      if (authMode === 'register') {
+        await createUserWithEmailAndPassword(auth, authEmail.trim(), authPassword);
+        setAuthMessage('Compte créé avec succès !');
+      } else {
+        await signInWithEmailAndPassword(auth, authEmail.trim(), authPassword);
+        setAuthMessage('Connexion réussie !');
+      }
+      setAuthPassword('');
+    } catch (error) {
+      const messages = {
+        'auth/email-already-in-use': 'Cette adresse e-mail possède déjà un compte.',
+        'auth/invalid-email': 'Cette adresse e-mail n’est pas valide.',
+        'auth/weak-password': 'Choisis un mot de passe plus solide (6 caractères minimum).',
+        'auth/invalid-credential': 'Adresse e-mail ou mot de passe incorrect.',
+        'auth/user-not-found': 'Aucun compte ne correspond à cette adresse.',
+        'auth/network-request-failed': 'Connexion Internet indisponible. Réessaie.'
+      };
+      setAuthMessage(messages[error.code] || 'Impossible de se connecter. Vérifie la configuration Firebase.');
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function logout() {
+    if (!auth) return;
+    try { await signOut(auth); setAuthMessage('Déconnexion effectuée.'); }
+    catch (error) { setAuthMessage('La déconnexion a échoué. Réessaie.'); }
+  }
 
   function startGame(mode = 'local') {
     resultRecorded.current = false;
@@ -301,7 +359,35 @@ export default function App() {
           <View style={styles.flag}><Text style={{ fontSize: 20 }}>🇲🇱</Text></View>
         </View>
 
-        {screen === 'shop' ? (
+        {screen === 'auth' ? (
+          <>
+            <View style={styles.gameHeader}>
+              <Pressable onPress={() => setScreen('home')}><Text style={styles.back}>‹ {t.back}</Text></Pressable>
+              <Text style={styles.section}>COMPTE JOUEUR</Text>
+              <Text style={styles.round}>🇲🇱</Text>
+            </View>
+            <View style={styles.authCard}>
+              <Text style={styles.authEmoji}>🔐</Text>
+              <Text style={styles.authTitle}>{authMode === 'register' ? 'Créer mon compte' : 'Bienvenue !'}</Text>
+              <Text style={styles.authSubtitle}>Retrouve ton identité de joueur sur tes appareils.</Text>
+              {!firebaseConfigured ? (
+                <Text style={styles.authWarning}>Configuration nécessaire : crée un projet Firebase, active l’authentification par e-mail/mot de passe, puis renseigne les paramètres dans firebase.js.</Text>
+              ) : null}
+              <Text style={styles.fieldLabel}>ADRESSE E-MAIL</Text>
+              <TextInput value={authEmail} onChangeText={setAuthEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="exemple@email.com" placeholderTextColor={C.muted} style={styles.nameInput} editable={!authBusy} />
+              <Text style={styles.fieldLabel}>MOT DE PASSE</Text>
+              <TextInput value={authPassword} onChangeText={setAuthPassword} secureTextEntry autoComplete={authMode === 'register' ? 'new-password' : 'password'} placeholder="6 caractères minimum" placeholderTextColor={C.muted} style={styles.nameInput} editable={!authBusy} />
+              <Pressable style={[styles.primary, authBusy && { opacity: 0.6 }]} onPress={submitAuth} disabled={authBusy || !firebaseConfigured}>
+                <Text style={styles.primaryText}>{authBusy ? 'PATIENTE…' : authMode === 'register' ? 'CRÉER MON COMPTE' : 'SE CONNECTER'}</Text>
+              </Pressable>
+              <Pressable style={styles.authSwitch} onPress={() => { setAuthMode(authMode === 'register' ? 'login' : 'register'); setAuthMessage(''); }}>
+                <Text style={styles.authSwitchText}>{authMode === 'register' ? 'Déjà inscrit ? Se connecter' : 'Nouveau joueur ? Créer un compte'}</Text>
+              </Pressable>
+              {!!authMessage && <Text style={styles.note}>{authMessage}</Text>}
+              {!!authUser && <View style={styles.signedInBox}><Text style={styles.signedInText}>Connecté : {authUser.email}</Text><Pressable onPress={logout}><Text style={styles.authSwitchText}>Se déconnecter</Text></Pressable></View>}
+            </View>
+          </>
+        ) : screen === 'shop' ? (
           <>
             <View style={styles.gameHeader}>
               <Pressable onPress={() => setScreen('home')}><Text style={styles.back}>‹ {t.back}</Text></Pressable>
@@ -369,6 +455,11 @@ export default function App() {
                 <Text style={styles.primaryText}>{t.play}  →</Text>
               </Pressable>
             </View>
+            <Pressable style={styles.menuCard} onPress={() => { setAuthMessage(''); setScreen('auth'); }}>
+              <Text style={styles.menuIcon}>👤</Text>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{authUser ? 'Compte connecté' : 'Créer un compte / Se connecter'}</Text><Text style={styles.menuSub}>{authUser ? authUser.email : 'Sauvegarde en ligne bientôt disponible'}</Text></View>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
             <View style={styles.walletBar}>
               <View><Text style={styles.walletLabel}>TON PORTE-MONNAIE</Text><Text style={styles.walletCoins}>🪙 {coins} pièces</Text></View>
               <Pressable style={[styles.bonusButton, dailyBonusClaimed && styles.bonusClaimed]} onPress={claimDailyBonus} disabled={dailyBonusClaimed}><Text style={styles.bonusButtonText}>{dailyBonusClaimed ? 'BONUS REÇU ✓' : 'BONUS +100'}</Text></Pressable>
@@ -496,6 +587,15 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
+  authCard: { backgroundColor: C.panel, borderRadius: 20, borderWidth: 1, borderColor: '#244B36', padding: 18, marginTop: 10 },
+  authEmoji: { fontSize: 44, textAlign: 'center', marginBottom: 8 },
+  authTitle: { color: C.cream, fontSize: 22, fontWeight: '900', textAlign: 'center' },
+  authSubtitle: { color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 7, marginBottom: 18 },
+  authWarning: { color: C.gold, fontSize: 11, lineHeight: 17, backgroundColor: '#3B3420', borderRadius: 10, padding: 11, marginBottom: 15 },
+  authSwitch: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
+  authSwitchText: { color: C.green, fontSize: 12, fontWeight: '800' },
+  signedInBox: { backgroundColor: C.panel2, borderRadius: 12, padding: 12, marginTop: 12, alignItems: 'center' },
+  signedInText: { color: C.cream, fontSize: 11, marginBottom: 7 },
   container: { padding: 20, paddingBottom: 36 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 },
   eyebrow: { color: C.muted, fontSize: 9, letterSpacing: 2, fontWeight: '800' },
