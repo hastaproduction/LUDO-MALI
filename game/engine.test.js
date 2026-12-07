@@ -135,3 +135,27 @@ test('l’intelligence artificielle ne choisit aucun pion sans mouvement', () =>
   game.validPawns = [];
   assert.equal(chooseAIPawn(game), null);
 });
+
+
+test('le niveau facile sélectionne un pion parmi les déplacements possibles', () => {
+  const game = roll(createGame(), () => 0.99);
+  assert.equal(chooseAIPawn(game, 'easy', () => 0.75), 3);
+});
+
+test('le niveau moyen privilégie une capture', () => {
+  const game = createGame();
+  game.pawns[1][0] = 0;
+  game.pawns[2][0] = 40;
+  game.dice = 1;
+  game.validPawns = [0];
+  assert.equal(chooseAIPawn(game, 'medium'), 0);
+});
+
+test('le niveau difficile privilégie une arrivée exacte', () => {
+  const game = createGame();
+  game.pawns[1][0] = 55;
+  game.pawns[1][1] = 10;
+  game.dice = 1;
+  game.validPawns = [0, 1];
+  assert.equal(chooseAIPawn(game, 'hard'), 0);
+});
