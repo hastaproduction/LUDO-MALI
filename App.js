@@ -132,6 +132,7 @@ export default function App() {
   const [language, setLanguage] = useState('fr');
   const [screen, setScreen] = useState('home');
   const [gameMode, setGameMode] = useState('local');
+  const [aiDifficulty, setAiDifficulty] = useState('medium');
   const [game, setGame] = useState(createGame);
   const [rolls, setRolls] = useState(0);
   const [isRolling, setIsRolling] = useState(false);
@@ -155,12 +156,12 @@ export default function App() {
         if (current.status !== 'playing' || current.currentPlayer === 0) return current;
         if (current.dice === null) return rollGame(current);
         if (current.validPawns.length === 0) return skipTurn(current);
-        const selectedPawn = chooseAIPawn(current);
+        const selectedPawn = chooseAIPawn(current, aiDifficulty);
         return selectedPawn === null ? skipTurn(current) : movePawn(current, selectedPawn);
       });
     }, game.dice === null ? 900 : 750);
     return () => clearTimeout(timer);
-  }, [screen, gameMode, game.status, game.currentPlayer, game.dice, game.validPawns]);
+  }, [screen, gameMode, aiDifficulty, game.status, game.currentPlayer, game.dice, game.validPawns]);
 
   function rollDice() {
     if (game.dice !== null || game.status !== 'playing' || isRolling) return;
@@ -221,6 +222,17 @@ export default function App() {
               <View style={{ flex: 1 }}><Text style={styles.menuTitle}>Jouer contre l'ordinateur</Text><Text style={styles.menuSub}>Vous contre 3 adversaires intelligents</Text></View>
               <Text style={styles.arrow}>›</Text>
             </Pressable>
+            <View style={styles.difficultyPanel}>
+              <Text style={styles.difficultyTitle}>DIFFICULTÉ DE L’ORDINATEUR</Text>
+              <View style={styles.difficultyRow}>
+                {[['easy', 'FACILE'], ['medium', 'MOYEN'], ['hard', 'DIFFICILE']].map(([level, label]) => (
+                  <Pressable key={level} onPress={() => setAiDifficulty(level)} style={[styles.difficultyButton, aiDifficulty === level && styles.difficultyActive]}>
+                    <Text style={[styles.difficultyText, aiDifficulty === level && styles.difficultyTextActive]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={styles.difficultyHint}>{aiDifficulty === 'easy' ? 'L’ordinateur joue simplement.' : aiDifficulty === 'hard' ? 'L’ordinateur cherche les captures et évite les menaces.' : 'Un adversaire équilibré.'}</Text>
+            </View>
             <View style={[styles.menuCard, { opacity: 0.65 }]}>
               <Text style={styles.menuIcon}>🌍</Text>
               <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{t.online}</Text><Text style={styles.menuSub}>{t.coming}</Text></View>
@@ -330,6 +342,14 @@ const styles = StyleSheet.create({
   primaryText: { color: '#052012', fontWeight: '900', fontSize: 15, letterSpacing: 1 },
   section: { color: C.gold, fontWeight: '900', fontSize: 11, letterSpacing: 1.5, marginBottom: 12, marginTop: 7 },
   menuCard: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: C.panel, borderRadius: 17, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: '#1E3D2C' },
+  difficultyPanel: { backgroundColor: C.panel, borderRadius: 16, padding: 13, marginBottom: 18, borderWidth: 1, borderColor: '#244B36' },
+  difficultyTitle: { color: C.gold, fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 10 },
+  difficultyRow: { flexDirection: 'row', gap: 7 },
+  difficultyButton: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: '#345342' },
+  difficultyActive: { backgroundColor: C.gold, borderColor: C.gold },
+  difficultyText: { color: C.cream, fontSize: 9, fontWeight: '900' },
+  difficultyTextActive: { color: C.bg },
+  difficultyHint: { color: C.muted, fontSize: 10, marginTop: 9 },
   menuIcon: { fontSize: 25 }, menuTitle: { color: C.cream, fontSize: 14, fontWeight: '800' }, menuSub: { color: C.muted, fontSize: 11, marginTop: 4 }, arrow: { color: C.gold, fontSize: 28 }, lock: { fontSize: 17 },
   stats: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: C.panel, padding: 18, borderRadius: 17, marginBottom: 20 },
   statNum: { color: C.cream, fontSize: 22, fontWeight: '900', textAlign: 'center' }, statLabel: { color: C.muted, fontSize: 10, marginTop: 3 },
