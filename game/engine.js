@@ -129,11 +129,16 @@ export function getPawnPosition(player, progress) {
   return { zone: 'invalid', index: null };
 }
 
-// Choix tactique simple pour l'adversaire contrôlé par le téléphone.
-export function chooseAIPawn(game) {
+// Stratégie de l'adversaire selon le niveau choisi.
+export function chooseAIPawn(game, difficulty = 'medium', random = Math.random) {
   const player = game.currentPlayer;
   const candidates = game.validPawns || [];
   if (!candidates.length || game.dice === null) return null;
+
+  if (difficulty === 'easy') {
+    const sample = Number.isFinite(random()) ? random() : 0;
+    return candidates[Math.min(candidates.length - 1, Math.floor(Math.max(0, sample) * candidates.length))];
+  }
 
   let bestPawn = candidates[0];
   let bestScore = -Infinity;
@@ -141,8 +146,7 @@ export function chooseAIPawn(game) {
     const oldProgress = game.pawns[player][pawnIndex];
     const nextProgress = oldProgress === -1 ? 0 : oldProgress + game.dice;
     let score = oldProgress === -1 ? 25 : nextProgress - oldProgress;
-
-    if (nextProgress === FINISH_PROGRESS) score += 100;
+    if (nextProgress === FINISH_PROGRESS) score += difficulty === 'hard' ? 180 : 100;
     if (nextProgress >= 51 && nextProgress < 56) score += 12;
 
     const landing = getTrackIndex(player, nextProgress);
@@ -152,10 +156,25 @@ export function chooseAIPawn(game) {
           if (opponent === player) continue;
           if (game.pawns[opponent].some(progress =>
             progress >= 0 && progress <= 50 && getTrackIndex(opponent, progress) === landing
-          )) score += 60;
+          )) score += difficulty === 'hard' ? 100 : 60;
         }
       } else {
-        score += 4;
+        score += difficulty === 'hard' ? 14 : 4;
+      }
+
+      if (difficulty === 'hard') {
+        // Évite les cases où un adversaire pourrait nous capturer à son prochain lancer.
+        for (let opponent = 0; opponent < 4; opponent++) {
+          if (opponent === player) continue;
+          for (const opponentProgress of game.pawns[opponent]) {
+            if (opponentProgress < 0 || opponentProgress > 50) continue;
+            const opponentIndex = getTrackIndex(opponent, opponentProgress);
+            const distance = (landing - opponentIndex + TRACK_LENGTH) % TRACK_LENGTH;
+            if (distance >= 1 && distance <= 6) score -= 22;
+          }
+        }
+        // Favorise l'avancement des pions déjà sortis plutôt que de les laisser exposés.
+        if (oldProgress >= 0 && oldProgress <= 50) score += 8;
       }
     }
     if (score > bestScore) {
