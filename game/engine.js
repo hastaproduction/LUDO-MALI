@@ -129,6 +129,43 @@ export function getPawnPosition(player, progress) {
   return { zone: 'invalid', index: null };
 }
 
+// Choix tactique simple pour l'adversaire contrôlé par le téléphone.
+export function chooseAIPawn(game) {
+  const player = game.currentPlayer;
+  const candidates = game.validPawns || [];
+  if (!candidates.length || game.dice === null) return null;
+
+  let bestPawn = candidates[0];
+  let bestScore = -Infinity;
+  for (const pawnIndex of candidates) {
+    const oldProgress = game.pawns[player][pawnIndex];
+    const nextProgress = oldProgress === -1 ? 0 : oldProgress + game.dice;
+    let score = oldProgress === -1 ? 25 : nextProgress - oldProgress;
+
+    if (nextProgress === FINISH_PROGRESS) score += 100;
+    if (nextProgress >= 51 && nextProgress < 56) score += 12;
+
+    const landing = getTrackIndex(player, nextProgress);
+    if (landing !== null) {
+      if (!SAFE_SQUARES.includes(landing)) {
+        for (let opponent = 0; opponent < 4; opponent++) {
+          if (opponent === player) continue;
+          if (game.pawns[opponent].some(progress =>
+            progress >= 0 && progress <= 50 && getTrackIndex(opponent, progress) === landing
+          )) score += 60;
+        }
+      } else {
+        score += 4;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestPawn = pawnIndex;
+    }
+  }
+  return bestPawn;
+}
+
 export function skipTurn(game) {
   if (game.status !== 'playing' || game.dice === null || game.validPawns.length > 0) return game;
   return nextPlayer(game, false);
