@@ -43,6 +43,12 @@ const getTodayKey = () => { const d = new Date(); return `${d.getFullYear()}-${S
 
 const AVATAR_SHOP = [{ emoji: '🐘', price: 100, name: 'Éléphant' }, { emoji: '🦅', price: 120, name: 'Aigle' }, { emoji: '🐆', price: 150, name: 'Panthère' }, { emoji: '👑', price: 250, name: 'Roi' }, { emoji: '⚽', price: 80, name: 'Champion' }, { emoji: '🎯', price: 80, name: 'Précision' }, { emoji: '🎲', price: 80, name: 'Chance' }, { emoji: '🇲🇱', price: 50, name: 'Drapeau du Mali' }];
 
+const BOARD_SKINS = [
+  { id: 'emerald', name: 'ÉMERAUDE', icon: '💚', description: 'Vert profond et détails dorés', base: ['#F05A5555', '#4B91F055', '#F5C84C55', '#22E58B55'], lanes: ['#F05A5588', '#4B91F088', '#F5C84C88', '#22E58B88'], track: '#FFFDF6', safe: '#F5D987', neutral: '#F7F4E9', center: '#E8DDBF', border: '#D7B45F' },
+  { id: 'mali', name: 'MALI', icon: '🇲🇱', description: 'Couleurs inspirées du drapeau malien', base: ['#D94B4555', '#397BC855', '#E5B83D55', '#239B6155'], lanes: ['#D94B4588', '#397BC888', '#E5B83D88', '#239B6188'], track: '#F4F0DF', safe: '#D7B75E', neutral: '#F1E7CC', center: '#E3C77D', border: '#D9A83D' },
+  { id: 'royal', name: 'ROYAL', icon: '👑', description: 'Marbre sombre et or royal', base: ['#702D3C66', '#29466F66', '#80632166', '#245B4666'], lanes: ['#702D3C99', '#29466F99', '#80632199', '#245B4699'], track: '#E9E0CF', safe: '#CDA85B', neutral: '#D7CCB8', center: '#BDA36F', border: '#E2BE70' }
+];
+
 function PawnDot({ color, selected, disabled = false, onPress }) {
   return (
     <Pressable disabled={disabled} onPress={onPress} style={[styles.pawnDot, { backgroundColor: color, borderColor: selected ? C.gold : '#FFFFFF', borderWidth: selected ? 3 : 1, opacity: disabled ? 0.75 : 1 }]}>
@@ -57,7 +63,8 @@ function Tile({ color, children }) {
 
 
 
-function Board({ game, onChoosePawn }) {
+function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
+  const skin = BOARD_SKINS.find(item => item.id === selectedBoard) || BOARD_SKINS[0];
   const occupants = new Map();
   const addToken = (row, col, token) => {
     const key = row + '-' + col;
@@ -93,11 +100,11 @@ function Board({ game, onChoosePawn }) {
     const basePlayer = inRedBase ? 0 : inBlueBase ? 1 : inYellowBase ? 2 : inGreenBase ? 3 : -1;
     const isCenter = row >= 6 && row <= 8 && col >= 6 && col <= 8;
     const isSafe = trackIndex >= 0 && [0,8,13,21,26,34,39,47].includes(trackIndex);
-    let backgroundColor = '#F7F4E9';
-    if (basePlayer >= 0) backgroundColor = colors[basePlayer] + '55';
-    if (lanePlayer >= 0) backgroundColor = colors[lanePlayer] + '88';
-    if (trackIndex >= 0) backgroundColor = isSafe ? '#F5D987' : '#FFFDF6';
-    if (isCenter) backgroundColor = '#E8DDBF';
+    let backgroundColor = skin.neutral;
+    if (basePlayer >= 0) backgroundColor = skin.base[basePlayer];
+    if (lanePlayer >= 0) backgroundColor = skin.lanes[lanePlayer];
+    if (trackIndex >= 0) backgroundColor = isSafe ? skin.safe : skin.track;
+    if (isCenter) backgroundColor = skin.center;
 
     return (
       <View key={key} style={[styles.gridCell, { backgroundColor }]}>
@@ -126,7 +133,7 @@ function Board({ game, onChoosePawn }) {
   };
 
   return (
-    <View style={styles.boardGrid}>
+    <View style={[styles.boardGrid, { borderColor: skin.border, backgroundColor: skin.neutral } ]}>
       {Array.from({ length: 15 }, (_, row) => (
         <View key={row} style={styles.gridRow}>
           {Array.from({ length: 15 }, (_, col) => renderCell(row, col))}
@@ -140,6 +147,7 @@ export default function App() {
   const [language, setLanguage] = useState('fr');
   const [screen, setScreen] = useState('home');
   const [gameMode, setGameMode] = useState('local');
+  const [selectedBoard, setSelectedBoard] = useState('emerald');
   const [aiDifficulty, setAiDifficulty] = useState('medium');
   const [game, setGame] = useState(createGame);
   const [rolls, setRolls] = useState(0);
@@ -187,6 +195,7 @@ export default function App() {
           if (Number.isFinite(saved.points)) setPoints(Math.max(0, saved.points));
           if (typeof saved.lastBonusDate === 'string' || saved.lastBonusDate === null) setLastBonusDate(saved.lastBonusDate);
           if (['fr', 'bm', 'en'].includes(saved.language)) setLanguage(saved.language);
+          if (BOARD_SKINS.some(item => item.id === saved.selectedBoard)) setSelectedBoard(saved.selectedBoard);
         }
       } catch (error) {
         console.warn('Impossible de charger les données du joueur :', error);
@@ -264,11 +273,11 @@ export default function App() {
 
   useEffect(() => {
     if (!storageLoaded) return;
-    const playerData = { playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language };
+    const playerData = { playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language, selectedBoard };
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(playerData)).catch(error => {
       console.warn('Impossible de sauvegarder les données du joueur :', error);
     });
-  }, [storageLoaded, playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language]);
+  }, [storageLoaded, playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language, selectedBoard]);
 
   async function submitAuth() {
     if (!firebaseConfigured || !auth) {
@@ -476,6 +485,35 @@ export default function App() {
             </View>
             {!!shopMessage && <Text style={styles.note}>{shopMessage}</Text>}
           </>
+        ) : screen === 'boards' ? (
+          <>
+            <View style={styles.gameHeader}>
+              <Pressable onPress={() => setScreen('home')}><Text style={styles.back}>‹ {t.back}</Text></Pressable>
+              <Text style={styles.section}>CHOISIR MON PLATEAU</Text>
+              <Text style={styles.round}>🎨</Text>
+            </View>
+            <View style={styles.shopIntro}>
+              <Text style={styles.shopIntroTitle}>Ton Ludo, ton univers</Text>
+              <Text style={styles.shopIntroText}>Choisis l’apparence du plateau. Ton choix sera conservé sur cet appareil.</Text>
+            </View>
+            {BOARD_SKINS.map(skin => (
+              <Pressable key={skin.id} onPress={() => setSelectedBoard(skin.id)} style={[styles.boardSkinCard, selectedBoard === skin.id && styles.boardSkinSelected]}>
+                <View style={[styles.boardSkinPreview, { backgroundColor: skin.neutral, borderColor: skin.border }]}>
+                  <View style={[styles.boardSkinBlock, { backgroundColor: skin.base[0] }]} />
+                  <View style={[styles.boardSkinBlock, { backgroundColor: skin.base[1] }]} />
+                  <View style={[styles.boardSkinBlock, { backgroundColor: skin.base[2] }]} />
+                  <View style={[styles.boardSkinBlock, { backgroundColor: skin.base[3] }]} />
+                  <View style={[styles.boardSkinCenter, { backgroundColor: skin.center }]}><Text style={{ fontSize: 17 }}>{skin.icon}</Text></View>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.boardSkinName}>{skin.name}</Text>
+                  <Text style={styles.boardSkinDescription}>{skin.description}</Text>
+                </View>
+                <Text style={styles.boardSkinCheck}>{selectedBoard === skin.id ? '✓' : '›'}</Text>
+              </Pressable>
+            ))}
+            <Pressable style={styles.primary} onPress={() => setScreen('home')}><Text style={styles.primaryText}>VALIDER MON PLATEAU ✓</Text></Pressable>
+          </>
         ) : screen === 'profile' ? (
           <>
             <View style={styles.gameHeader}>
@@ -528,6 +566,11 @@ export default function App() {
             <Pressable style={styles.menuCard} onPress={() => { setShopMessage(''); setScreen('shop'); }}>
               <Text style={styles.menuIcon}>🛍️</Text>
               <View style={{ flex: 1 }}><Text style={styles.menuTitle}>Boutique d’avatars</Text><Text style={styles.menuSub}>Débloque de nouveaux styles avec tes pièces</Text></View>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+            <Pressable style={styles.menuCard} onPress={() => setScreen('boards')}>
+              <Text style={styles.menuIcon}>🎨</Text>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>Choisir mon plateau</Text><Text style={styles.menuSub}>Plateau actuel : {BOARD_SKINS.find(item => item.id === selectedBoard)?.name || 'ÉMERAUDE'} • 3 styles disponibles</Text></View>
               <Text style={styles.arrow}>›</Text>
             </Pressable>
             <Text style={styles.section}>{t.quick.toUpperCase()}</Text>
@@ -583,7 +626,7 @@ export default function App() {
             <View style={styles.players}>
               {colors.map((color, i) => <View key={i} style={[styles.playerPill, turn === i && { borderColor: color, backgroundColor: '#1D3B2C' }]}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={styles.playerText}>{gameMode === 'ai' && i > 0 ? 'IA ' + i : 'J' + (i + 1)}</Text></View>)}
             </View>
-            <Board game={game} onChoosePawn={choosePawn} />
+            <Board game={game} onChoosePawn={choosePawn} selectedBoard={selectedBoard} />
             <View style={styles.lanesPanel}>
               <Text style={styles.lanesTitle}>COULOIRS D’ARRIVÉE</Text>
               {colors.map((color, player) => {
@@ -692,6 +735,14 @@ const styles = StyleSheet.create({
   walletLabel: { color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 1 }, walletCoins: { color: C.gold, fontSize: 18, fontWeight: '900', marginTop: 4 },
   bonusButton: { backgroundColor: C.gold, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 }, bonusClaimed: { backgroundColor: C.panel2 }, bonusButtonText: { color: C.bg, fontSize: 10, fontWeight: '900' },
   shopIntro: { backgroundColor: C.panel, padding: 17, borderRadius: 16, marginBottom: 15, borderWidth: 1, borderColor: '#244B36' }, shopIntroTitle: { color: C.cream, fontSize: 18, fontWeight: '900' }, shopIntroText: { color: C.muted, fontSize: 11, marginTop: 5 },
+  boardSkinCard: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: C.panel, borderRadius: 18, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#345342', minHeight: 104 },
+  boardSkinSelected: { borderColor: C.gold, backgroundColor: '#17291E' },
+  boardSkinPreview: { width: 76, height: 76, borderRadius: 12, borderWidth: 2, padding: 5, flexDirection: 'row', flexWrap: 'wrap', gap: 3, alignContent: 'space-between', justifyContent: 'space-between' },
+  boardSkinBlock: { width: 28, height: 28, borderRadius: 5 },
+  boardSkinCenter: { position: 'absolute', left: 25, top: 25, width: 22, height: 22, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  boardSkinName: { color: C.cream, fontSize: 13, fontWeight: '900', letterSpacing: 1 },
+  boardSkinDescription: { color: C.muted, fontSize: 10, marginTop: 5, lineHeight: 15 },
+  boardSkinCheck: { color: C.gold, fontSize: 25, fontWeight: '900', paddingHorizontal: 5 },
   shopGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }, shopItem: { width: '48%', backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: '#345342', padding: 12, alignItems: 'center' }, shopEmoji: { fontSize: 39, marginVertical: 5 }, shopName: { color: C.cream, fontWeight: '800', fontSize: 12 }, shopPrice: { color: C.gold, fontSize: 10, fontWeight: '900', marginTop: 6 }, shopButton: { backgroundColor: C.green, borderRadius: 9, paddingVertical: 9, width: '100%', alignItems: 'center', marginTop: 9 }, shopOwned: { backgroundColor: C.panel2, borderWidth: 1, borderColor: '#45634F' }, shopButtonText: { color: C.bg, fontSize: 10, fontWeight: '900' }, shopOwnedText: { color: C.gold },
   profileCard: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: '#10291D', borderRadius: 20, padding: 17, marginBottom: 20, borderWidth: 1, borderColor: '#315B40', elevation: 3 }, 
   profileCardAvatar: { fontSize: 32, width: 48, textAlign: 'center' },
