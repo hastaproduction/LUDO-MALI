@@ -9,6 +9,7 @@ import {
   StyleSheet,
   StatusBar,
   ScrollView,
+  TextInput,
   Animated,
   Easing
 } from 'react-native';
@@ -135,6 +136,12 @@ export default function App() {
   const [aiDifficulty, setAiDifficulty] = useState('medium');
   const [game, setGame] = useState(createGame);
   const [rolls, setRolls] = useState(0);
+  const [playerName, setPlayerName] = useState('Joueur Mali');
+  const [playerAvatar, setPlayerAvatar] = useState('🦁');
+  const [wins, setWins] = useState(0);
+  const [gamesPlayed, setGamesPlayed] = useState(0);
+  const [points, setPoints] = useState(0);
+  const resultRecorded = useRef(false);
   const [isRolling, setIsRolling] = useState(false);
   const diceAnimation = useRef(new Animated.Value(0)).current;
   const dice = game.dice || 1;
@@ -144,10 +151,20 @@ export default function App() {
   const diceScale = diceAnimation.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.22, 1] });
 
   function startGame(mode = 'local') {
+    resultRecorded.current = false;
     setGameMode(mode);
     setGame(createGame());
     setScreen('game');
   }
+
+  useEffect(() => {
+    if (screen === 'game' && game.status === 'finished' && !resultRecorded.current) {
+      resultRecorded.current = true;
+      setGamesPlayed(value => value + 1);
+      setWins(value => value + 1);
+      setPoints(value => value + 100);
+    }
+  }, [screen, game.status]);
 
   useEffect(() => {
     if (screen !== 'game' || gameMode !== 'ai' || game.status !== 'playing' || game.currentPlayer === 0) return;
@@ -201,7 +218,37 @@ export default function App() {
           <View style={styles.flag}><Text style={{ fontSize: 20 }}>🇲🇱</Text></View>
         </View>
 
-        {screen === 'home' ? (
+        {screen === 'profile' ? (
+          <>
+            <View style={styles.gameHeader}>
+              <Pressable onPress={() => setScreen('home')}><Text style={styles.back}>‹ {t.back}</Text></Pressable>
+              <Text style={styles.section}>MON PROFIL</Text>
+              <Text style={styles.round}>🇲🇱</Text>
+            </View>
+            <View style={styles.profileHero}>
+              <Text style={styles.profileAvatar}>{playerAvatar}</Text>
+              <Text style={styles.profileHeading}>{playerName || 'Joueur Mali'}</Text>
+              <Text style={styles.profileCaption}>Joueur de LUDO MALI</Text>
+            </View>
+            <Text style={styles.section}>PERSONNALISER MON PROFIL</Text>
+            <Text style={styles.fieldLabel}>MON PSEUDONYME</Text>
+            <TextInput value={playerName} onChangeText={setPlayerName} maxLength={18} placeholder="Entre ton pseudo" placeholderTextColor={C.muted} style={styles.nameInput} />
+            <Text style={styles.fieldLabel}>CHOISIR UN AVATAR</Text>
+            <View style={styles.avatarGrid}>
+              {['🦁','🐘','🦅','🐆','👑','⚽','🎯','🎲','🇲🇱','😎'].map(avatar => (
+                <Pressable key={avatar} onPress={() => setPlayerAvatar(avatar)} style={[styles.avatarChoice, playerAvatar === avatar && styles.avatarSelected]}><Text style={styles.avatarChoiceText}>{avatar}</Text></Pressable>
+              ))}
+            </View>
+            <Text style={styles.section}>MES STATISTIQUES</Text>
+            <View style={styles.stats}>
+              <View><Text style={styles.statNum}>{gamesPlayed}</Text><Text style={styles.statLabel}>Parties jouées</Text></View>
+              <View><Text style={styles.statNum}>{wins}</Text><Text style={styles.statLabel}>Victoires</Text></View>
+              <View><Text style={styles.statNum}>{points}</Text><Text style={styles.statLabel}>Points</Text></View>
+            </View>
+            <Text style={styles.note}>Les statistiques et le profil sont actuellement conservés pendant cette session de l’application.</Text>
+            <Pressable style={styles.primary} onPress={() => setScreen('home')}><Text style={styles.primaryText}>ENREGISTRER ET RETOUR</Text></Pressable>
+          </>
+        ) : screen === 'home' ? (
           <>
             <View style={styles.hero}>
               <Text style={styles.heroIcon}>🎲</Text>
@@ -239,11 +286,11 @@ export default function App() {
               <Text style={styles.lock}>🔒</Text>
             </View>
             <Text style={styles.section}>{t.profile}</Text>
-            <View style={styles.stats}>
-              <View><Text style={styles.statNum}>{rolls}</Text><Text style={styles.statLabel}>Lancers de dé</Text></View>
-              <View><Text style={styles.statNum}>0</Text><Text style={styles.statLabel}>Victoires</Text></View>
-              <View><Text style={styles.statNum}>0</Text><Text style={styles.statLabel}>Points</Text></View>
-            </View>
+            <Pressable style={styles.profileCard} onPress={() => setScreen('profile')}>
+              <Text style={styles.profileCardAvatar}>{playerAvatar}</Text>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{playerName || 'Joueur Mali'}</Text><Text style={styles.menuSub}>{wins} victoire(s) • {points} points • {rolls} lancers</Text></View>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
             <Text style={styles.section}>{t.language.toUpperCase()}</Text>
             <View style={styles.langRow}>
               {[['fr', '🇫🇷 FR'], ['bm', '🇲🇱 BM'], ['en', '🇬🇧 EN']].map(([key, name]) => (
@@ -352,6 +399,15 @@ const styles = StyleSheet.create({
   difficultyHint: { color: C.muted, fontSize: 10, marginTop: 9 },
   menuIcon: { fontSize: 25 }, menuTitle: { color: C.cream, fontSize: 14, fontWeight: '800' }, menuSub: { color: C.muted, fontSize: 11, marginTop: 4 }, arrow: { color: C.gold, fontSize: 28 }, lock: { fontSize: 17 },
   stats: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: C.panel, padding: 18, borderRadius: 17, marginBottom: 20 },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: C.panel, borderRadius: 17, padding: 15, marginBottom: 18, borderWidth: 1, borderColor: '#244B36' },
+  profileCardAvatar: { fontSize: 32, width: 48, textAlign: 'center' },
+  profileHero: { alignItems: 'center', backgroundColor: C.panel, borderRadius: 20, padding: 22, marginBottom: 22, borderWidth: 1, borderColor: '#244B36' },
+  profileAvatar: { fontSize: 62 }, profileHeading: { color: C.cream, fontSize: 22, fontWeight: '900', marginTop: 8 }, profileCaption: { color: C.muted, fontSize: 12, marginTop: 4 },
+  fieldLabel: { color: C.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 8, marginTop: 7 },
+  nameInput: { backgroundColor: C.panel, color: C.cream, borderWidth: 1, borderColor: '#345342', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, marginBottom: 15 },
+  avatarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginBottom: 20 },
+  avatarChoice: { width: '17%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel, borderRadius: 13, borderWidth: 1, borderColor: '#345342' },
+  avatarSelected: { borderColor: C.gold, backgroundColor: '#3B3420' }, avatarChoiceText: { fontSize: 25 },
   statNum: { color: C.cream, fontSize: 22, fontWeight: '900', textAlign: 'center' }, statLabel: { color: C.muted, fontSize: 10, marginTop: 3 },
   langRow: { flexDirection: 'row', gap: 9 }, langButton: { flex: 1, borderRadius: 12, borderWidth: 1, borderColor: '#345342', padding: 13, alignItems: 'center' }, langActive: { backgroundColor: C.gold, borderColor: C.gold }, langText: { color: C.cream, fontWeight: '800', fontSize: 12 },
   footer: { color: '#62796B', fontSize: 9, textAlign: 'center', marginTop: 25, letterSpacing: 1 },
