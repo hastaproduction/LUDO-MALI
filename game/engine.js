@@ -4,7 +4,7 @@ export const PLAYER_NAMES = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4'];
 export const START_OFFSETS = [0, 13, 26, 39];
 export const SAFE_SQUARES = [0, 8, 13, 21, 26, 34, 39, 47];
 export const TRACK_LENGTH = 52;
-export const FINISH_PROGRESS = 57; // 0 à 56 : 57 cases de progression, 56 = arrivée.
+export const FINISH_PROGRESS = 56; // 0 à 50 sur la piste, 51 à 56 dans la ligne d'arrivée.
 
 export function createGame() {
   return {
