@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp } from 'firebase/app';
+import { getFirestore } from 'firebase/firestore';
 import {
   createUserWithEmailAndPassword,
   getAuth,
@@ -26,8 +27,10 @@ export const firebaseConfigured = Object.values(firebaseConfig).every(
 );
 
 let auth = null;
+let db = null;
 if (firebaseConfigured) {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  db = getFirestore(app);
   try {
     auth = initializeAuth(app, {
       persistence: getReactNativePersistence(AsyncStorage)
@@ -38,4 +41,4 @@ if (firebaseConfigured) {
   }
 }
 
-export { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut };
+export { auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut };
