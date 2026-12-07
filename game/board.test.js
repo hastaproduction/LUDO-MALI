@@ -24,3 +24,10 @@ test('les quatre bases disposent chacune de quatre emplacements distincts', () =
     assert.equal(new Set(slots.map(([r, c]) => `${r},${c}`)).size, 4);
   }
 });
+
+test('chaque couloir rejoint le parcours extérieur du bon côté', () => {
+  const lastTrackCells = [TRACK_CELLS[50], TRACK_CELLS[11], TRACK_CELLS[24], TRACK_CELLS[37]];
+  const firstLaneCells = HOME_LANES.map(lane => lane[0]);
+  assert.deepEqual(firstLaneCells, [[7,1],[1,7],[7,13],[13,7]]);
+  assert.deepEqual(lastTrackCells, [[7,0],[0,7],[7,14],[14,7]]);
+});
