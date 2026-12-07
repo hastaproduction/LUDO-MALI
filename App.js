@@ -209,7 +209,7 @@ export default function App() {
                 <View key={player} style={styles.scoreRow}>
                   <View style={[styles.dot, { backgroundColor: colors[player] }]} />
                   <Text style={styles.scoreName}>{name}</Text>
-                  <Text style={styles.scoreValue}>{game.pawns[player].filter(position => position === 56).length}/4 arrivés</Text>
+                  <Text style={styles.scoreValue}>{game.pawns[player].filter(position => position === 56).length} arrivés • {game.pawns[player].filter(position => position >= 51 && position < 56).length} couloir</Text>
                 </View>
               ))}
             </View>
