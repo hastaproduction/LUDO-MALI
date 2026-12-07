@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "LUDO MALI",
+    "slug": "ludo-mali",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#08140F"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hastaproduction.ludomali"
+    },
+    "android": {
+      "package": "com.hastaproduction.ludomali",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#08140F"
+      }
+    }
+  }
+}
