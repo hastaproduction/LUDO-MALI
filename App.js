@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { auth, firebaseConfigured, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from './firebase';
+import { auth, db, firebaseConfigured, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from './firebase';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { createGame, roll as rollGame, movePawn, skipTurn, getTrackIndex, chooseAIPawn } from './game/engine';
 import { TRACK_CELLS, HOME_LANES, BASE_SLOTS } from './game/board';
 import {
@@ -159,6 +160,8 @@ export default function App() {
   const [authUser, setAuthUser] = useState(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
+  const [cloudReadyUid, setCloudReadyUid] = useState(null);
+  const [cloudStatus, setCloudStatus] = useState('');
   const resultRecorded = useRef(false);
   const [isRolling, setIsRolling] = useState(false);
   const diceAnimation = useRef(new Animated.Value(0)).current;
@@ -200,6 +203,64 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, user => setAuthUser(user));
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (!authUser || !db) {
+      setCloudReadyUid(null);
+      setCloudStatus('');
+      return;
+    }
+    let active = true;
+    setCloudReadyUid(null);
+    setCloudStatus('Chargement du profil en ligne…');
+    async function loadCloudProfile() {
+      try {
+        const profileRef = doc(db, 'users', authUser.uid);
+        const snapshot = await getDoc(profileRef);
+        if (!active) return;
+        if (snapshot.exists()) {
+          const saved = snapshot.data();
+          if (typeof saved.playerName === 'string') setPlayerName(saved.playerName);
+          if (typeof saved.playerAvatar === 'string') setPlayerAvatar(saved.playerAvatar);
+          if (Array.isArray(saved.ownedAvatars) && saved.ownedAvatars.length) setOwnedAvatars(saved.ownedAvatars);
+          if (Number.isFinite(saved.coins)) setCoins(Math.max(0, saved.coins));
+          if (Number.isFinite(saved.wins)) setWins(Math.max(0, saved.wins));
+          if (Number.isFinite(saved.gamesPlayed)) setGamesPlayed(Math.max(0, saved.gamesPlayed));
+          if (Number.isFinite(saved.points)) setPoints(Math.max(0, saved.points));
+          if (typeof saved.lastBonusDate === 'string' || saved.lastBonusDate === null) setLastBonusDate(saved.lastBonusDate);
+          if (['fr', 'bm', 'en'].includes(saved.language)) setLanguage(saved.language);
+        } else {
+          await setDoc(profileRef, {
+            playerName, playerAvatar, wins, gamesPlayed, points, coins,
+            ownedAvatars, lastBonusDate, language, createdAt: serverTimestamp()
+          });
+        }
+        if (active) {
+          setCloudReadyUid(authUser.uid);
+          setCloudStatus('Profil synchronisé');
+        }
+      } catch (error) {
+        console.warn('Erreur de chargement du profil cloud :', error);
+        if (active) setCloudStatus('Synchronisation impossible. Vérifie Internet et Firestore.');
+      }
+    }
+    loadCloudProfile();
+    return () => { active = false; };
+  }, [authUser?.uid]);
+
+  useEffect(() => {
+    if (!authUser || !db || cloudReadyUid !== authUser.uid) return;
+    const profileRef = doc(db, 'users', authUser.uid);
+    setDoc(profileRef, {
+      playerName, playerAvatar, wins, gamesPlayed, points, coins,
+      ownedAvatars, lastBonusDate, language, updatedAt: serverTimestamp()
+    }, { merge: true }).then(() => {
+      setCloudStatus('Profil synchronisé');
+    }).catch(error => {
+      console.warn('Erreur de sauvegarde du profil cloud :', error);
+      setCloudStatus('Sauvegarde cloud en attente');
+    });
+  }, [authUser?.uid, cloudReadyUid, playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language]);
 
   useEffect(() => {
     if (!storageLoaded) return;
@@ -369,7 +430,7 @@ export default function App() {
             <View style={styles.authCard}>
               <Text style={styles.authEmoji}>🔐</Text>
               <Text style={styles.authTitle}>{authMode === 'register' ? 'Créer mon compte' : 'Bienvenue !'}</Text>
-              <Text style={styles.authSubtitle}>Crée un compte sécurisé pour préparer la synchronisation de ton profil.</Text>
+              <Text style={styles.authSubtitle}>Ton profil, tes pièces et tes avatars seront synchronisés avec ton compte.</Text>
               {!firebaseConfigured ? (
                 <Text style={styles.authWarning}>Configuration nécessaire : crée un projet Firebase, active l’authentification par e-mail/mot de passe, puis renseigne les paramètres dans firebase.js.</Text>
               ) : null}
@@ -384,7 +445,7 @@ export default function App() {
                 <Text style={styles.authSwitchText}>{authMode === 'register' ? 'Déjà inscrit ? Se connecter' : 'Nouveau joueur ? Créer un compte'}</Text>
               </Pressable>
               {!!authMessage && <Text style={styles.note}>{authMessage}</Text>}
-              {!!authUser && <View style={styles.signedInBox}><Text style={styles.signedInText}>Connecté : {authUser.email}</Text><Pressable onPress={logout}><Text style={styles.authSwitchText}>Se déconnecter</Text></Pressable></View>}
+              {!!authUser && <View style={styles.signedInBox}><Text style={styles.signedInText}>Connecté : {authUser.email}</Text><Text style={styles.signedInText}>{cloudStatus || 'Préparation de la synchronisation…'}</Text><Pressable onPress={logout}><Text style={styles.authSwitchText}>Se déconnecter</Text></Pressable></View>}
             </View>
           </>
         ) : screen === 'shop' ? (
@@ -442,7 +503,7 @@ export default function App() {
               <View><Text style={styles.statNum}>{wins}</Text><Text style={styles.statLabel}>Victoires</Text></View>
               <View><Text style={styles.statNum}>{points}</Text><Text style={styles.statLabel}>Points</Text></View>
             </View>
-            <Text style={styles.note}>Ton profil, tes pièces, tes avatars et tes statistiques sont sauvegardés automatiquement sur cet appareil.</Text>
+            <Text style={styles.note}>{authUser ? `Compte connecté • ${cloudStatus || 'Synchronisation en cours…'}` : 'Ton profil est sauvegardé sur cet appareil. Connecte-toi pour activer la synchronisation cloud.'}</Text>
             <Pressable style={styles.primary} onPress={() => setScreen('home')}><Text style={styles.primaryText}>ENREGISTRER ET RETOUR</Text></Pressable>
           </>
         ) : screen === 'home' ? (
@@ -457,7 +518,7 @@ export default function App() {
             </View>
             <Pressable style={styles.menuCard} onPress={() => { setAuthMessage(''); setScreen('auth'); }}>
               <Text style={styles.menuIcon}>👤</Text>
-              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{authUser ? 'Compte connecté' : 'Créer un compte / Se connecter'}</Text><Text style={styles.menuSub}>{authUser ? authUser.email : 'Accès sécurisé à ton compte joueur'}</Text></View>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{authUser ? 'Compte connecté' : 'Créer un compte / Se connecter'}</Text><Text style={styles.menuSub}>{authUser ? `${authUser.email} • ${cloudStatus || 'Synchronisation…'}` : 'Accès sécurisé à ton compte joueur'}</Text></View>
               <Text style={styles.arrow}>›</Text>
             </Pressable>
             <View style={styles.walletBar}>
