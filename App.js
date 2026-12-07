@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { createGame, roll as rollGame, movePawn, skipTurn, getTrackIndex } from './game/engine';
+import React, { useEffect, useRef, useState } from 'react';
+import { createGame, roll as rollGame, movePawn, skipTurn, getTrackIndex, chooseAIPawn } from './game/engine';
 import { TRACK_CELLS, HOME_LANES, BASE_SLOTS } from './game/board';
 import {
   SafeAreaView,
@@ -131,6 +131,7 @@ function Board({ game, onChoosePawn }) {
 export default function App() {
   const [language, setLanguage] = useState('fr');
   const [screen, setScreen] = useState('home');
+  const [gameMode, setGameMode] = useState('local');
   const [game, setGame] = useState(createGame);
   const [rolls, setRolls] = useState(0);
   const [isRolling, setIsRolling] = useState(false);
@@ -141,10 +142,25 @@ export default function App() {
   const diceRotation = diceAnimation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '720deg'] });
   const diceScale = diceAnimation.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.22, 1] });
 
-  function startGame() {
+  function startGame(mode = 'local') {
+    setGameMode(mode);
     setGame(createGame());
     setScreen('game');
   }
+
+  useEffect(() => {
+    if (screen !== 'game' || gameMode !== 'ai' || game.status !== 'playing' || game.currentPlayer === 0) return;
+    const timer = setTimeout(() => {
+      setGame(current => {
+        if (current.status !== 'playing' || current.currentPlayer === 0) return current;
+        if (current.dice === null) return rollGame(current);
+        if (current.validPawns.length === 0) return skipTurn(current);
+        const selectedPawn = chooseAIPawn(current);
+        return selectedPawn === null ? skipTurn(current) : movePawn(current, selectedPawn);
+      });
+    }, game.dice === null ? 900 : 750);
+    return () => clearTimeout(timer);
+  }, [screen, gameMode, game.status, game.currentPlayer, game.dice, game.validPawns]);
 
   function rollDice() {
     if (game.dice !== null || game.status !== 'playing' || isRolling) return;
@@ -200,6 +216,11 @@ export default function App() {
               <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{t.quick}</Text><Text style={styles.menuSub}>Jusqu'à 4 joueurs sur le même appareil</Text></View>
               <Text style={styles.arrow}>›</Text>
             </Pressable>
+            <Pressable style={styles.menuCard} onPress={() => startGame('ai')}>
+              <Text style={styles.menuIcon}>🤖</Text>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>Jouer contre l'ordinateur</Text><Text style={styles.menuSub}>Vous contre 3 adversaires intelligents</Text></View>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
             <View style={[styles.menuCard, { opacity: 0.65 }]}>
               <Text style={styles.menuIcon}>🌍</Text>
               <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{t.online}</Text><Text style={styles.menuSub}>{t.coming}</Text></View>
@@ -225,11 +246,11 @@ export default function App() {
           <>
             <View style={styles.gameHeader}>
               <Pressable onPress={() => setScreen('home')}><Text style={styles.back}>‹ {t.back}</Text></Pressable>
-              <Text style={styles.section}>PARTIE LOCALE</Text>
+              <Text style={styles.section}>{gameMode === 'ai' ? 'CONTRE L’ORDINATEUR' : 'PARTIE LOCALE'}</Text>
               <Text style={styles.round}>#{rolls + 1}</Text>
             </View>
             <View style={styles.players}>
-              {colors.map((color, i) => <View key={i} style={[styles.playerPill, turn === i && { borderColor: color, backgroundColor: '#1D3B2C' }]}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={styles.playerText}>J{i + 1}</Text></View>)}
+              {colors.map((color, i) => <View key={i} style={[styles.playerPill, turn === i && { borderColor: color, backgroundColor: '#1D3B2C' }]}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={styles.playerText}>{gameMode === 'ai' && i > 0 ? 'IA ' + i : 'J' + (i + 1)}</Text></View>)}
             </View>
             <Board game={game} onChoosePawn={choosePawn} />
             <View style={styles.lanesPanel}>
@@ -252,12 +273,14 @@ export default function App() {
               })}
             </View>
             <View style={styles.dicePanel}>
-              <View><Text style={styles.turnLabel}>{t.turn.toUpperCase()}</Text><Text style={styles.turnName}>{labels[turn]}</Text></View>
+              <View><Text style={styles.turnLabel}>{t.turn.toUpperCase()}</Text><Text style={styles.turnName}>{gameMode === 'ai' && turn > 0 ? 'Ordinateur ' + turn : labels[turn]}</Text></View>
               <Animated.View style={[styles.die, { transform: [{ rotate: diceRotation }, { scale: diceScale }] }]}><Text style={styles.dieText}>{isRolling ? '🎲' : game.dice ? ['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1] : '—'}</Text></Animated.View>
             </View>
             <Text style={styles.note}>{game.message}</Text>
             {game.status === 'finished' ? (
               <Pressable style={styles.primary} onPress={startGame}><Text style={styles.primaryText}>NOUVELLE PARTIE  ↻</Text></Pressable>
+            ) : gameMode === 'ai' && turn > 0 ? (
+              <View style={styles.pawnPanel}><Text style={styles.pawnTitle}>🤖 L’ORDINATEUR JOUE…</Text></View>
             ) : game.dice === null ? (
               <Pressable style={[styles.primary, isRolling && { opacity: 0.7 }]} disabled={isRolling} onPress={rollDice}><Text style={styles.primaryText}>{isRolling ? 'LE DÉ TOURNE…' : `${t.roll}  🎲`}</Text></Pressable>
             ) : game.validPawns.length > 0 ? (
