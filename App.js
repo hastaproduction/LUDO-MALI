@@ -59,7 +59,9 @@ function Board({ game, onChoosePawn }) {
   const trackCell = (index, tint) => (
     <View key={index} style={[styles.trackCell, tint && { backgroundColor: tint }]}>
       <View style={styles.trackTokens}>
-        {trackPawns[index].slice(0, 4).map(token => <View key={token.player + '-' + token.pawn} style={[styles.miniPawn, { backgroundColor: colors[token.player] }]} />)}
+        {trackPawns[index].slice(0, 4).map(token => (
+          <Pressable key={token.player + '-' + token.pawn} onPress={() => onChoosePawn(token.pawn)} style={[styles.miniPawn, { backgroundColor: colors[token.player], borderColor: game.currentPlayer === token.player && game.validPawns.includes(token.pawn) ? C.gold : '#FFFFFF', borderWidth: game.currentPlayer === token.player && game.validPawns.includes(token.pawn) ? 2 : 0.5 }]} />
+        ))}
       </View>
     </View>
   );
@@ -143,7 +145,7 @@ export default function App() {
               </Pressable>
             </View>
             <Text style={styles.section}>{t.quick.toUpperCase()}</Text>
-            <Pressable style={styles.menuCard} onPress={() => setScreen('game')}>
+            <Pressable style={styles.menuCard} onPress={startGame}>
               <Text style={styles.menuIcon}>🎮</Text>
               <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{t.quick}</Text><Text style={styles.menuSub}>Jusqu'à 4 joueurs sur le même appareil</Text></View>
               <Text style={styles.arrow}>›</Text>
