@@ -1,0 +1,179 @@
+import React, { useState } from 'react';
+import {
+  SafeAreaView,
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  StatusBar,
+  ScrollView
+} from 'react-native';
+
+const C = {
+  bg: '#08140F',
+  panel: '#10251B',
+  panel2: '#173426',
+  green: '#20C878',
+  gold: '#F6C85F',
+  cream: '#F8F4E8',
+  muted: '#A9BBAF',
+  red: '#F05A55',
+  blue: '#4B91F0',
+  yellow: '#F5C84C'
+};
+
+const translations = {
+  fr: { play: 'JOUER', quick: 'Partie locale', online: 'Multijoueur en ligne', guest: 'Continuer comme invité', profile: 'PROFIL JOUEUR', ranking: 'CLASSEMENT', settings: 'PARAMÈTRES', coming: 'Bientôt disponible', language: 'Langue', roll: 'LANCER LE DÉ', turn: 'Tour du joueur', back: 'RETOUR' },
+  bm: { play: 'KƆRƆ', quick: ' ಆಟ local', online: 'Jɛɲɔgɔn ka ɲɛfɔ', guest: 'Taa i tɔgɔ tɛ', profile: 'JƆN KƆRƆ', ranking: 'SƐBƐN', settings: 'LABƐN', coming: 'N bɛ na', language: 'Kan', roll: 'DƐ LƐN', turn: 'Jɔn ka waati', back: 'SƐGƐN' },
+  en: { play: 'PLAY', quick: 'Local game', online: 'Online multiplayer', guest: 'Continue as guest', profile: 'PLAYER PROFILE', ranking: 'LEADERBOARD', settings: 'SETTINGS', coming: 'Coming soon', language: 'Language', roll: 'ROLL DICE', turn: "Player's turn", back: 'BACK' }
+};
+
+const colors = [C.red, C.blue, C.yellow, C.green];
+const labels = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4'];
+
+function Tile({ color, children }) {
+  return <View style={[styles.tile, { backgroundColor: color }]}>{children}</View>;
+}
+
+function Board() {
+  return (
+    <View style={styles.board}>
+      <View style={styles.boardRow}>
+        <Tile color={C.red}><Text style={styles.homeEmoji}>● ●</Text><Text style={styles.homeEmoji}>● ●</Text></Tile>
+        <View style={styles.trackVertical}>
+          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.trackCell, i === 1 && { backgroundColor: '#F9D7D2' }]} />)}
+        </View>
+        <Tile color={C.blue}><Text style={styles.homeEmoji}>● ●</Text><Text style={styles.homeEmoji}>● ●</Text></Tile>
+      </View>
+      <View style={styles.boardMiddle}>
+        <View style={styles.trackHorizontal}>
+          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.trackCell, i === 4 && { backgroundColor: '#D9E9FF' }]} />)}
+        </View>
+        <View style={styles.centerStar}><Text style={styles.star}>✦</Text><Text style={styles.centerText}>MALI</Text></View>
+        <View style={styles.trackHorizontal}>
+          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.trackCell, i === 1 && { backgroundColor: '#DFF5E8' }]} />)}
+        </View>
+      </View>
+      <View style={styles.boardRow}>
+        <Tile color={C.yellow}><Text style={styles.homeEmoji}>● ●</Text><Text style={styles.homeEmoji}>● ●</Text></Tile>
+        <View style={styles.trackVertical}>
+          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.trackCell, i === 4 && { backgroundColor: '#FFF0C4' }]} />)}
+        </View>
+        <Tile color={C.green}><Text style={styles.homeEmoji}>● ●</Text><Text style={styles.homeEmoji}>● ●</Text></Tile>
+      </View>
+    </View>
+  );
+}
+
+export default function App() {
+  const [language, setLanguage] = useState('fr');
+  const [screen, setScreen] = useState('home');
+  const [dice, setDice] = useState(1);
+  const [turn, setTurn] = useState(0);
+  const [rolls, setRolls] = useState(0);
+  const t = translations[language];
+
+  function rollDice() {
+    setDice(1 + Math.floor(Math.random() * 6));
+    setRolls(v => v + 1);
+    setTurn(v => (v + 1) % 4);
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.top}>
+          <View>
+            <Text style={styles.eyebrow}>LE JEU QUI NOUS RASSEMBLE</Text>
+            <Text style={styles.logo}>LUDO <Text style={{ color: C.gold }}>MALI</Text></Text>
+          </View>
+          <View style={styles.flag}><Text style={{ fontSize: 20 }}>🇲🇱</Text></View>
+        </View>
+
+        {screen === 'home' ? (
+          <>
+            <View style={styles.hero}>
+              <Text style={styles.heroIcon}>🎲</Text>
+              <Text style={styles.heroTitle}>Prêt à jouer ?</Text>
+              <Text style={styles.heroSub}>Le plaisir du Ludo, aux couleurs du Mali.</Text>
+              <Pressable style={styles.primary} onPress={() => setScreen('game')}>
+                <Text style={styles.primaryText}>{t.play}  →</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.section}>{t.quick.toUpperCase()}</Text>
+            <Pressable style={styles.menuCard} onPress={() => setScreen('game')}>
+              <Text style={styles.menuIcon}>🎮</Text>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{t.quick}</Text><Text style={styles.menuSub}>Jusqu'à 4 joueurs sur le même appareil</Text></View>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+            <View style={[styles.menuCard, { opacity: 0.65 }]}>
+              <Text style={styles.menuIcon}>🌍</Text>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{t.online}</Text><Text style={styles.menuSub}>{t.coming}</Text></View>
+              <Text style={styles.lock}>🔒</Text>
+            </View>
+            <Text style={styles.section}>{t.profile}</Text>
+            <View style={styles.stats}>
+              <View><Text style={styles.statNum}>{rolls}</Text><Text style={styles.statLabel}>Lancers de dé</Text></View>
+              <View><Text style={styles.statNum}>0</Text><Text style={styles.statLabel}>Victoires</Text></View>
+              <View><Text style={styles.statNum}>0</Text><Text style={styles.statLabel}>Points</Text></View>
+            </View>
+            <Text style={styles.section}>{t.language.toUpperCase()}</Text>
+            <View style={styles.langRow}>
+              {[['fr', '🇫🇷 FR'], ['bm', '🇲🇱 BM'], ['en', '🇬🇧 EN']].map(([key, name]) => (
+                <Pressable key={key} onPress={() => setLanguage(key)} style={[styles.langButton, language === key && styles.langActive]}>
+                  <Text style={[styles.langText, language === key && { color: C.bg }]}>{name}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.footer}>VERSION 0.1 • APERÇU DU JEU</Text>
+          </>
+        ) : (
+          <>
+            <View style={styles.gameHeader}>
+              <Pressable onPress={() => setScreen('home')}><Text style={styles.back}>‹ {t.back}</Text></Pressable>
+              <Text style={styles.section}>PARTIE LOCALE</Text>
+              <Text style={styles.round}>#{rolls + 1}</Text>
+            </View>
+            <View style={styles.players}>
+              {colors.map((color, i) => <View key={i} style={[styles.playerPill, turn === i && { borderColor: color, backgroundColor: '#1D3B2C' }]}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={styles.playerText}>J{i + 1}</Text></View>)}
+            </View>
+            <Board />
+            <View style={styles.dicePanel}>
+              <View><Text style={styles.turnLabel}>{t.turn.toUpperCase()}</Text><Text style={styles.turnName}>{labels[turn]}</Text></View>
+              <View style={styles.die}><Text style={styles.dieText}>{['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1]}</Text></View>
+            </View>
+            <Pressable style={styles.primary} onPress={rollDice}><Text style={styles.primaryText}>{t.roll}  🎲</Text></Pressable>
+            <Text style={styles.note}>Aperçu de l'interface : les règles complètes et le déplacement des pions seront intégrés dans la prochaine version.</Text>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  container: { padding: 20, paddingBottom: 36 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 },
+  eyebrow: { color: C.muted, fontSize: 9, letterSpacing: 2, fontWeight: '800' },
+  logo: { color: C.cream, fontSize: 30, fontWeight: '900', letterSpacing: 1 },
+  flag: { width: 46, height: 46, borderRadius: 16, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' },
+  hero: { backgroundColor: C.panel, borderRadius: 24, padding: 22, alignItems: 'center', borderWidth: 1, borderColor: '#244B36', marginBottom: 24 },
+  heroIcon: { fontSize: 48, marginBottom: 8 },
+  heroTitle: { color: C.cream, fontSize: 25, fontWeight: '900' },
+  heroSub: { color: C.muted, fontSize: 13, textAlign: 'center', marginTop: 7, marginBottom: 18 },
+  primary: { backgroundColor: C.green, borderRadius: 15, minHeight: 54, alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 12 },
+  primaryText: { color: '#052012', fontWeight: '900', fontSize: 15, letterSpacing: 1 },
+  section: { color: C.gold, fontWeight: '900', fontSize: 11, letterSpacing: 1.5, marginBottom: 12, marginTop: 7 },
+  menuCard: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: C.panel, borderRadius: 17, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: '#1E3D2C' },
+  menuIcon: { fontSize: 25 }, menuTitle: { color: C.cream, fontSize: 14, fontWeight: '800' }, menuSub: { color: C.muted, fontSize: 11, marginTop: 4 }, arrow: { color: C.gold, fontSize: 28 }, lock: { fontSize: 17 },
+  stats: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: C.panel, padding: 18, borderRadius: 17, marginBottom: 20 },
+  statNum: { color: C.cream, fontSize: 22, fontWeight: '900', textAlign: 'center' }, statLabel: { color: C.muted, fontSize: 10, marginTop: 3 },
+  langRow: { flexDirection: 'row', gap: 9 }, langButton: { flex: 1, borderRadius: 12, borderWidth: 1, borderColor: '#345342', padding: 13, alignItems: 'center' }, langActive: { backgroundColor: C.gold, borderColor: C.gold }, langText: { color: C.cream, fontWeight: '800', fontSize: 12 },
+  footer: { color: '#62796B', fontSize: 9, textAlign: 'center', marginTop: 25, letterSpacing: 1 },
+  gameHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }, back: { color: C.green, fontWeight: '800' }, round: { color: C.muted, fontWeight: '800' },
+  players: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 }, playerPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#274232', borderRadius: 20, paddingVertical: 7, paddingHorizontal: 10 }, dot: { width: 9, height: 9, borderRadius: 5 }, playerText: { color: C.cream, fontSize: 11, fontWeight: '800' },
+  board: { backgroundColor: C.cream, padding: 5, borderRadius: 12, aspectRatio: 1, width: '100%', overflow: 'hidden' }, boardRow: { flex: 1, flexDirection: 'row' }, tile: { flex: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', gap: 13, margin: 2 }, homeEmoji: { color: '#FFFFFF', fontSize: 25, fontWeight: '900' }, trackVertical: { flex: 1, justifyContent: 'space-around', alignItems: 'stretch' }, trackCell: { flex: 1, backgroundColor: '#FFFFFF', borderWidth: 0.5, borderColor: '#D4D4D4', margin: 1 }, boardMiddle: { flex: 1, flexDirection: 'row' }, trackHorizontal: { flex: 2, flexDirection: 'column', justifyContent: 'space-around' }, centerStar: { flex: 2, backgroundColor: '#E8E2D1', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#C6BFAF' }, star: { fontSize: 35, color: C.gold }, centerText: { color: '#25372C', fontWeight: '900', letterSpacing: 2, fontSize: 11 },
+  dicePanel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.panel, padding: 15, borderRadius: 17, marginTop: 16, marginBottom: 5 }, turnLabel: { color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 1 }, turnName: { color: C.cream, fontSize: 16, fontWeight: '900', marginTop: 4 }, die: { width: 54, height: 54, backgroundColor: C.cream, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, dieText: { fontSize: 39, color: '#15251B' }, note: { color: C.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 14 }
+});
