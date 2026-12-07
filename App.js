@@ -312,7 +312,7 @@ export default function App() {
               <Text style={styles.heroIcon}>🎲</Text>
               <Text style={styles.heroTitle}>Prêt à jouer ?</Text>
               <Text style={styles.heroSub}>Le plaisir du Ludo, aux couleurs du Mali.</Text>
-              <Pressable style={styles.primary} onPress={startGame}>
+              <Pressable style={styles.primary} onPress={() => startGame()}>
                 <Text style={styles.primaryText}>{t.play}  →</Text>
               </Pressable>
             </View>
@@ -326,7 +326,7 @@ export default function App() {
               <Text style={styles.arrow}>›</Text>
             </Pressable>
             <Text style={styles.section}>{t.quick.toUpperCase()}</Text>
-            <Pressable style={styles.menuCard} onPress={startGame}>
+            <Pressable style={styles.menuCard} onPress={() => startGame()}>
               <Text style={styles.menuIcon}>🎮</Text>
               <View style={{ flex: 1 }}><Text style={styles.menuTitle}>{t.quick}</Text><Text style={styles.menuSub}>Jusqu'à 4 joueurs sur le même appareil</Text></View>
               <Text style={styles.arrow}>›</Text>
@@ -404,7 +404,7 @@ export default function App() {
             </View>
             <Text style={styles.note}>{game.message}</Text>
             {game.status === 'finished' ? (
-              <Pressable style={styles.primary} onPress={startGame}><Text style={styles.primaryText}>NOUVELLE PARTIE  ↻</Text></Pressable>
+              <Pressable style={styles.primary} onPress={() => startGame()}><Text style={styles.primaryText}>NOUVELLE PARTIE  ↻</Text></Pressable>
             ) : gameMode === 'ai' && turn > 0 ? (
               <View style={styles.pawnPanel}><Text style={styles.pawnTitle}>🤖 L’ORDINATEUR JOUE…</Text></View>
             ) : game.dice === null ? (
