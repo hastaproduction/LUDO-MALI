@@ -60,7 +60,7 @@ function Board({ game, onChoosePawn }) {
     <View key={index} style={[styles.trackCell, tint && { backgroundColor: tint }]}>
       <View style={styles.trackTokens}>
         {trackPawns[index].slice(0, 4).map(token => (
-          <Pressable key={token.player + '-' + token.pawn} onPress={() => onChoosePawn(token.pawn)} style={[styles.miniPawn, { backgroundColor: colors[token.player], borderColor: game.currentPlayer === token.player && game.validPawns.includes(token.pawn) ? C.gold : '#FFFFFF', borderWidth: game.currentPlayer === token.player && game.validPawns.includes(token.pawn) ? 2 : 0.5 }]} />
+          <Pressable key={token.player + '-' + token.pawn} disabled={token.player !== game.currentPlayer || !game.validPawns.includes(token.pawn)} onPress={() => onChoosePawn(token.pawn)} style={[styles.miniPawn, { backgroundColor: colors[token.player], borderColor: game.currentPlayer === token.player && game.validPawns.includes(token.pawn) ? C.gold : '#FFFFFF', borderWidth: game.currentPlayer === token.player && game.validPawns.includes(token.pawn) ? 2 : 0.5, opacity: token.player === game.currentPlayer && game.validPawns.includes(token.pawn) ? 1 : 0.9 }]} />
         ))}
       </View>
     </View>
@@ -182,6 +182,25 @@ export default function App() {
               {colors.map((color, i) => <View key={i} style={[styles.playerPill, turn === i && { borderColor: color, backgroundColor: '#1D3B2C' }]}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={styles.playerText}>J{i + 1}</Text></View>)}
             </View>
             <Board game={game} onChoosePawn={choosePawn} />
+            <View style={styles.lanesPanel}>
+              <Text style={styles.lanesTitle}>COULOIRS D’ARRIVÉE</Text>
+              {colors.map((color, player) => {
+                const lanePawns = game.pawns[player].filter(position => position >= 51 && position < 56).length;
+                const finishedPawns = game.pawns[player].filter(position => position === 56).length;
+                return (
+                  <View key={player} style={styles.laneRow}>
+                    <View style={[styles.dot, { backgroundColor: color }]} />
+                    <Text style={styles.laneName}>J{player + 1}</Text>
+                    <View style={styles.laneTrack}>
+                      {Array.from({ length: 5 }, (_, step) => (
+                        <View key={step} style={[styles.laneCell, { backgroundColor: step < lanePawns ? color : '#294536' }]} />
+                      ))}
+                    </View>
+                    <Text style={styles.laneCount}>{finishedPawns}/4</Text>
+                  </View>
+                );
+              })}
+            </View>
             <View style={styles.dicePanel}>
               <View><Text style={styles.turnLabel}>{t.turn.toUpperCase()}</Text><Text style={styles.turnName}>{labels[turn]}</Text></View>
               <View style={styles.die}><Text style={styles.dieText}>{game.dice ? ['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1] : '—'}</Text></View>
@@ -247,5 +266,12 @@ const styles = StyleSheet.create({
   players: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 }, playerPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#274232', borderRadius: 20, paddingVertical: 7, paddingHorizontal: 10 }, dot: { width: 9, height: 9, borderRadius: 5 }, playerText: { color: C.cream, fontSize: 11, fontWeight: '800' },
   board: { backgroundColor: C.cream, padding: 5, borderRadius: 12, aspectRatio: 1, width: '100%', overflow: 'hidden' }, boardRow: { flex: 1, flexDirection: 'row' }, tile: { flex: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', gap: 13, margin: 2 }, homeEmoji: { color: '#FFFFFF', fontSize: 25, fontWeight: '900' }, trackVertical: { flex: 1, justifyContent: 'space-around', alignItems: 'stretch' }, trackCell: { flex: 1, backgroundColor: '#FFFFFF', borderWidth: 0.5, borderColor: '#D4D4D4', margin: 1 }, boardMiddle: { flex: 1, flexDirection: 'row' }, trackHorizontal: { flex: 2, flexDirection: 'column', justifyContent: 'space-around' }, centerStar: { flex: 2, backgroundColor: '#E8E2D1', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#C6BFAF' }, star: { fontSize: 35, color: C.gold }, centerText: { color: '#25372C', fontWeight: '900', letterSpacing: 2, fontSize: 11 },
   pawnPanel: { backgroundColor: C.panel, borderRadius: 16, padding: 14, marginTop: 12 }, pawnTitle: { color: C.gold, fontSize: 11, fontWeight: '900', letterSpacing: 1, marginBottom: 10 }, pawnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, pawnButton: { borderWidth: 1, borderRadius: 12, padding: 11, minWidth: '47%', backgroundColor: C.panel2 }, pawnButtonText: { fontWeight: '900', fontSize: 12 }, pawnProgress: { color: C.muted, fontSize: 10, marginTop: 4 }, secondary: { backgroundColor: C.panel2, borderRadius: 14, padding: 16, marginTop: 12, alignItems: 'center' }, secondaryText: { color: C.gold, fontWeight: '900' }, scorePanel: { backgroundColor: C.panel, borderRadius: 15, padding: 13, marginTop: 14 }, scoreRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5, gap: 9 }, scoreName: { color: C.cream, flex: 1, fontSize: 12 }, scoreValue: { color: C.muted, fontSize: 11 },
+  lanesPanel: { backgroundColor: C.panel, borderRadius: 15, padding: 13, marginTop: 12 },
+  lanesTitle: { color: C.gold, fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 8 },
+  laneRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 },
+  laneName: { color: C.cream, width: 22, fontSize: 10, fontWeight: '800' },
+  laneTrack: { flex: 1, flexDirection: 'row', gap: 4 },
+  laneCell: { flex: 1, height: 9, borderRadius: 4 },
+  laneCount: { color: C.muted, width: 24, textAlign: 'right', fontSize: 10, fontWeight: '800' },
   dicePanel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.panel, padding: 15, borderRadius: 17, marginTop: 16, marginBottom: 5 }, turnLabel: { color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 1 }, turnName: { color: C.cream, fontSize: 16, fontWeight: '900', marginTop: 4 }, die: { width: 54, height: 54, backgroundColor: C.cream, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, dieText: { fontSize: 39, color: '#15251B' }, note: { color: C.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 14 }
 });
