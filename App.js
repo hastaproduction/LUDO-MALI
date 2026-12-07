@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createGame, roll as rollGame, movePawn, skipTurn, getTrackIndex, chooseAIPawn } from './game/engine';
 import { TRACK_CELLS, HOME_LANES, BASE_SLOTS } from './game/board';
 import {
@@ -35,6 +36,9 @@ const translations = {
 
 const colors = [C.red, C.blue, C.yellow, C.green];
 const labels = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4'];
+const STORAGE_KEY = '@ludo_mali_player_v1';
+const getTodayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+
 const AVATAR_SHOP = [{ emoji: '🐘', price: 100, name: 'Éléphant' }, { emoji: '🦅', price: 120, name: 'Aigle' }, { emoji: '🐆', price: 150, name: 'Panthère' }, { emoji: '👑', price: 250, name: 'Roi' }, { emoji: '⚽', price: 80, name: 'Champion' }, { emoji: '🎯', price: 80, name: 'Précision' }, { emoji: '🎲', price: 80, name: 'Chance' }, { emoji: '🇲🇱', price: 50, name: 'Drapeau du Mali' }];
 
 function PawnDot({ color, selected, disabled = false, onPress }) {
@@ -144,7 +148,9 @@ export default function App() {
   const [points, setPoints] = useState(0);
   const [coins, setCoins] = useState(300);
   const [ownedAvatars, setOwnedAvatars] = useState(['🦁', '😎']);
-  const [dailyBonusClaimed, setDailyBonusClaimed] = useState(false);
+  const [lastBonusDate, setLastBonusDate] = useState(null);
+  const [storageLoaded, setStorageLoaded] = useState(false);
+  const dailyBonusClaimed = lastBonusDate === getTodayKey();
   const [shopMessage, setShopMessage] = useState('');
   const resultRecorded = useRef(false);
   const [isRolling, setIsRolling] = useState(false);
@@ -154,6 +160,41 @@ export default function App() {
   const t = translations[language];
   const diceRotation = diceAnimation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '720deg'] });
   const diceScale = diceAnimation.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.22, 1] });
+
+  useEffect(() => {
+    let active = true;
+    async function loadPlayerData() {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        if (raw && active) {
+          const saved = JSON.parse(raw);
+          if (typeof saved.playerName === 'string') setPlayerName(saved.playerName);
+          if (typeof saved.playerAvatar === 'string') setPlayerAvatar(saved.playerAvatar);
+          if (Array.isArray(saved.ownedAvatars) && saved.ownedAvatars.length) setOwnedAvatars(saved.ownedAvatars);
+          if (Number.isFinite(saved.coins)) setCoins(Math.max(0, saved.coins));
+          if (Number.isFinite(saved.wins)) setWins(Math.max(0, saved.wins));
+          if (Number.isFinite(saved.gamesPlayed)) setGamesPlayed(Math.max(0, saved.gamesPlayed));
+          if (Number.isFinite(saved.points)) setPoints(Math.max(0, saved.points));
+          if (typeof saved.lastBonusDate === 'string' || saved.lastBonusDate === null) setLastBonusDate(saved.lastBonusDate);
+          if (['fr', 'bm', 'en'].includes(saved.language)) setLanguage(saved.language);
+        }
+      } catch (error) {
+        console.warn('Impossible de charger les données du joueur :', error);
+      } finally {
+        if (active) setStorageLoaded(true);
+      }
+    }
+    loadPlayerData();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!storageLoaded) return;
+    const playerData = { playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language };
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(playerData)).catch(error => {
+      console.warn('Impossible de sauvegarder les données du joueur :', error);
+    });
+  }, [storageLoaded, playerName, playerAvatar, wins, gamesPlayed, points, coins, ownedAvatars, lastBonusDate, language]);
 
   function startGame(mode = 'local') {
     resultRecorded.current = false;
@@ -213,7 +254,7 @@ export default function App() {
   function claimDailyBonus() {
     if (dailyBonusClaimed) return;
     setCoins(value => value + 100);
-    setDailyBonusClaimed(true);
+    setLastBonusDate(getTodayKey());
   }
 
   function buyAvatar(item) {
@@ -234,6 +275,18 @@ export default function App() {
 
   function passTurn() {
     setGame(current => skipTurn(current));
+  }
+
+  if (!storageLoaded) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Text style={styles.logo}>LUDO <Text style={{ color: C.gold }}>MALI</Text></Text>
+          <Text style={styles.note}>Chargement de ton profil et de tes pièces…</Text>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -303,7 +356,7 @@ export default function App() {
               <View><Text style={styles.statNum}>{wins}</Text><Text style={styles.statLabel}>Victoires</Text></View>
               <View><Text style={styles.statNum}>{points}</Text><Text style={styles.statLabel}>Points</Text></View>
             </View>
-            <Text style={styles.note}>Les statistiques et le profil sont actuellement conservés pendant cette session de l’application.</Text>
+            <Text style={styles.note}>Ton profil, tes pièces, tes avatars et tes statistiques sont sauvegardés automatiquement sur cet appareil.</Text>
             <Pressable style={styles.primary} onPress={() => setScreen('home')}><Text style={styles.primaryText}>ENREGISTRER ET RETOUR</Text></Pressable>
           </>
         ) : screen === 'home' ? (
