@@ -42,3 +42,21 @@ Français, Bambara et Anglais.
 - Multijoueur en ligne
 
 Les connexions et fonctions réseau seront intégrées dans les prochaines versions.
+
+
+## Comptes joueurs Firebase
+
+L'application contient maintenant un écran de création de compte et de connexion par e-mail et mot de passe. L'authentification utilise Firebase Authentication et conserve la session sur l'appareil grâce à AsyncStorage.
+
+### Configuration nécessaire
+
+1. Ouvre la console Firebase : https://console.firebase.google.com/
+2. Crée un projet Firebase nommé **LUDO MALI**.
+3. Dans les paramètres du projet, ajoute une application **Web** pour obtenir la configuration Firebase (apiKey, authDomain, projectId, messagingSenderId et appId).
+4. Dans **Authentication → Sign-in method**, active **E-mail/Mot de passe**.
+5. Remplace les valeurs `YOUR_...` dans `firebase.js` par les valeurs de la configuration de ton projet.
+6. Installe les dépendances avec `npm install`, puis lance l'application avec `npx expo start`.
+
+Les clés de configuration Firebase pour une application cliente ne sont pas des mots de passe de compte de service. Ne place jamais de clé privée ou de fichier de compte de service dans l'application.
+
+**Important :** cette étape met en place la création de compte, la connexion et la persistance de la session. La synchronisation en ligne des pièces, avatars et statistiques dans une base Firestore est une étape distincte à configurer ensuite.
