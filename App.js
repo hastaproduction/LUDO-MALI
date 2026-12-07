@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createGame, roll as rollGame, movePawn, skipTurn, getTrackIndex } from './game/engine';
 import {
   SafeAreaView,
@@ -7,7 +7,9 @@ import {
   Pressable,
   StyleSheet,
   StatusBar,
-  ScrollView
+  ScrollView,
+  Animated,
+  Easing
 } from 'react-native';
 
 const C = {
@@ -99,9 +101,13 @@ export default function App() {
   const [screen, setScreen] = useState('home');
   const [game, setGame] = useState(createGame);
   const [rolls, setRolls] = useState(0);
+  const [isRolling, setIsRolling] = useState(false);
+  const diceAnimation = useRef(new Animated.Value(0)).current;
   const dice = game.dice || 1;
   const turn = game.currentPlayer;
   const t = translations[language];
+  const diceRotation = diceAnimation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '720deg'] });
+  const diceScale = diceAnimation.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.22, 1] });
 
   function startGame() {
     setGame(createGame());
@@ -109,9 +115,21 @@ export default function App() {
   }
 
   function rollDice() {
-    if (game.dice !== null || game.status !== 'playing') return;
-    setGame(current => rollGame(current));
-    setRolls(value => value + 1);
+    if (game.dice !== null || game.status !== 'playing' || isRolling) return;
+    setIsRolling(true);
+    diceAnimation.setValue(0);
+    Animated.timing(diceAnimation, {
+      toValue: 1,
+      duration: 720,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true
+    }).start(({ finished }) => {
+      if (finished) {
+        setGame(current => rollGame(current));
+        setRolls(value => value + 1);
+      }
+      setIsRolling(false);
+    });
   }
 
   function choosePawn(index) {
@@ -203,13 +221,13 @@ export default function App() {
             </View>
             <View style={styles.dicePanel}>
               <View><Text style={styles.turnLabel}>{t.turn.toUpperCase()}</Text><Text style={styles.turnName}>{labels[turn]}</Text></View>
-              <View style={styles.die}><Text style={styles.dieText}>{game.dice ? ['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1] : '—'}</Text></View>
+              <Animated.View style={[styles.die, { transform: [{ rotate: diceRotation }, { scale: diceScale }] }]}><Text style={styles.dieText}>{isRolling ? '🎲' : game.dice ? ['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1] : '—'}</Text></Animated.View>
             </View>
             <Text style={styles.note}>{game.message}</Text>
             {game.status === 'finished' ? (
               <Pressable style={styles.primary} onPress={startGame}><Text style={styles.primaryText}>NOUVELLE PARTIE  ↻</Text></Pressable>
             ) : game.dice === null ? (
-              <Pressable style={styles.primary} onPress={rollDice}><Text style={styles.primaryText}>{t.roll}  🎲</Text></Pressable>
+              <Pressable style={[styles.primary, isRolling && { opacity: 0.7 }]} disabled={isRolling} onPress={rollDice}><Text style={styles.primaryText}>{isRolling ? 'LE DÉ TOURNE…' : `${t.roll}  🎲`}</Text></Pressable>
             ) : game.validPawns.length > 0 ? (
               <View style={styles.pawnPanel}>
                 <Text style={styles.pawnTitle}>CHOISISSEZ UN PION</Text>
