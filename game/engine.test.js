@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, roll, movePawn, getValidPawns, skipTurn, getTrackIndex, getPawnPosition, FINISH_PROGRESS } from './engine.js';
+import { createGame, roll, movePawn, getValidPawns, skipTurn, getTrackIndex, getPawnPosition, FINISH_PROGRESS, chooseAIPawn } from './engine.js';
 
 test('un pion ne sort de sa base que sur un six', () => {
   const game = createGame();
