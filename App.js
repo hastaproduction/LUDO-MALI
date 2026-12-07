@@ -24,7 +24,7 @@ const C = {
 
 const translations = {
   fr: { play: 'JOUER', quick: 'Partie locale', online: 'Multijoueur en ligne', guest: 'Continuer comme invité', profile: 'PROFIL JOUEUR', ranking: 'CLASSEMENT', settings: 'PARAMÈTRES', coming: 'Bientôt disponible', language: 'Langue', roll: 'LANCER LE DÉ', turn: 'Tour du joueur', back: 'RETOUR' },
-  bm: { play: 'KƆRƆ', quick: ' ಆಟ local', online: 'Jɛɲɔgɔn ka ɲɛfɔ', guest: 'Taa i tɔgɔ tɛ', profile: 'JƆN KƆRƆ', ranking: 'SƐBƐN', settings: 'LABƐN', coming: 'N bɛ na', language: 'Kan', roll: 'DƐ LƐN', turn: 'Jɔn ka waati', back: 'SƐGƐN' },
+  bm: { play: 'KƆRƆ', quick: 'Kɛlɛ ka kɛ yan', online: 'Kɛlɛ Internet kan', guest: 'Taa i tɔgɔ tɛ', profile: 'JƆN KƆRƆ', ranking: 'SƐBƐN', settings: 'LABƐN', coming: 'N bɛ na', language: 'Kan', roll: 'DƐ LƐN', turn: 'Jɔn ka waati', back: 'SƐGƐN' },
   en: { play: 'PLAY', quick: 'Local game', online: 'Online multiplayer', guest: 'Continue as guest', profile: 'PLAYER PROFILE', ranking: 'LEADERBOARD', settings: 'SETTINGS', coming: 'Coming soon', language: 'Language', roll: 'ROLL DICE', turn: "Player's turn", back: 'BACK' }
 };
 
