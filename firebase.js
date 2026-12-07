@@ -11,15 +11,16 @@ import {
   signOut
 } from 'firebase/auth';
 
-// Remplace ces valeurs par la configuration de ton projet Firebase.
-// Ne publie jamais de mot de passe de compte de service ni de clé privée ici.
+// Configuration Web du projet Firebase LUDO MALI.
+// Ces identifiants sont destinés à l'application cliente.
+// Ne place jamais ici une clé privée ou un fichier de compte de service.
 const firebaseConfig = {
-  apiKey: 'YOUR_FIREBASE_API_KEY',
-  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT_ID.firebasestorage.app',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_FIREBASE_APP_ID'
+  apiKey: 'AIzaSyCJm14Ar700Sg4BgPho_F7bBs_cYQe_pgg',
+  authDomain: 'ludo-mali.firebaseapp.com',
+  projectId: 'ludo-mali',
+  storageBucket: 'ludo-mali.firebasestorage.app',
+  messagingSenderId: '353263540026',
+  appId: '1:353263540026:web:847d2366cac18a8adfe203'
 };
 
 export const firebaseConfigured = Object.values(firebaseConfig).every(
