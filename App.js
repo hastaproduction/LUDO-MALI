@@ -46,52 +46,101 @@ function Tile({ color, children }) {
   return <View style={[styles.tile, { backgroundColor: color }]}>{children}</View>;
 }
 
+
+const TRACK_CELLS = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+  [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+  [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],
+  [14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
+];
+const HOME_LANES = [
+  [[1,7],[2,7],[3,7],[4,7],[5,7]],
+  [[7,1],[7,2],[7,3],[7,4],[7,5]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9]]
+];
+const BASE_SLOTS = [
+  [[2,2],[2,4],[4,2],[4,4]],
+  [[2,10],[2,12],[4,10],[4,12]],
+  [[10,2],[10,4],[12,2],[12,4]],
+  [[10,10],[10,12],[12,10],[12,12]]
+];
+
 function Board({ game, onChoosePawn }) {
-  const trackPawns = Array.from({ length: 24 }, () => []);
-  game.pawns.forEach((row, player) => row.forEach((progress, pawn) => {
-    if (progress >= 0 && progress <= 50) {
-      const track = getTrackIndex(player, progress);
-      const cell = Math.floor(track * 24 / 52);
-      trackPawns[cell].push({ player, pawn });
+  const occupants = new Map();
+  const addToken = (row, col, token) => {
+    const key = row + '-' + col;
+    if (!occupants.has(key)) occupants.set(key, []);
+    occupants.get(key).push(token);
+  };
+
+  game.pawns.forEach((pawns, player) => pawns.forEach((progress, pawn) => {
+    if (progress === -1) {
+      const [row, col] = BASE_SLOTS[player][pawn];
+      addToken(row, col, { player, pawn });
+    } else if (progress >= 0 && progress <= 50) {
+      const trackIndex = getTrackIndex(player, progress);
+      const [row, col] = TRACK_CELLS[trackIndex];
+      addToken(row, col, { player, pawn });
+    } else if (progress >= 51 && progress <= 55) {
+      const [row, col] = HOME_LANES[player][progress - 51];
+      addToken(row, col, { player, pawn });
+    } else if (progress === 56) {
+      addToken(7, 7, { player, pawn });
     }
   }));
-  const homePawns = game.pawns.map((row, player) => row
-    .map((progress, pawn) => ({ progress, pawn }))
-    .filter(item => item.progress === -1));
-  const trackCell = (index, tint) => (
-    <View key={index} style={[styles.trackCell, tint && { backgroundColor: tint }]}>
-      <View style={styles.trackTokens}>
-        {trackPawns[index].slice(0, 4).map(token => (
-          <Pressable key={token.player + '-' + token.pawn} disabled={token.player !== game.currentPlayer || !game.validPawns.includes(token.pawn)} onPress={() => onChoosePawn(token.pawn)} style={[styles.miniPawn, { backgroundColor: colors[token.player], borderColor: game.currentPlayer === token.player && game.validPawns.includes(token.pawn) ? C.gold : '#FFFFFF', borderWidth: game.currentPlayer === token.player && game.validPawns.includes(token.pawn) ? 2 : 0.5, opacity: token.player === game.currentPlayer && game.validPawns.includes(token.pawn) ? 1 : 0.9 }]} />
-        ))}
+
+  const renderCell = (row, col) => {
+    const key = row + '-' + col;
+    const tokens = occupants.get(key) || [];
+    const trackIndex = TRACK_CELLS.findIndex(([r, c]) => r === row && c === col);
+    const lanePlayer = HOME_LANES.findIndex(lane => lane.some(([r, c]) => r === row && c === col));
+    const inRedBase = row < 6 && col < 6;
+    const inBlueBase = row < 6 && col > 8;
+    const inYellowBase = row > 8 && col < 6;
+    const inGreenBase = row > 8 && col > 8;
+    const basePlayer = inRedBase ? 0 : inBlueBase ? 1 : inYellowBase ? 2 : inGreenBase ? 3 : -1;
+    const isCenter = row >= 6 && row <= 8 && col >= 6 && col <= 8;
+    const isSafe = trackIndex >= 0 && [0,8,13,21,26,34,39,47].includes(trackIndex);
+    let backgroundColor = '#F7F4E9';
+    if (basePlayer >= 0) backgroundColor = colors[basePlayer] + '55';
+    if (lanePlayer >= 0) backgroundColor = colors[lanePlayer] + '88';
+    if (trackIndex >= 0) backgroundColor = isSafe ? '#F5D987' : '#FFFDF6';
+    if (isCenter) backgroundColor = '#E8DDBF';
+
+    return (
+      <View key={key} style={[styles.gridCell, { backgroundColor }]}>
+        {isCenter && row === 7 && col === 7 ? (
+          <Text style={styles.centerMark}>🇲🇱</Text>
+        ) : (
+          <View style={styles.gridTokens}>
+            {tokens.map(token => {
+              const active = token.player === game.currentPlayer && game.validPawns.includes(token.pawn);
+              return (
+                <Pressable
+                  key={token.player + '-' + token.pawn}
+                  disabled={!active}
+                  onPress={() => onChoosePawn(token.pawn)}
+                  style={[
+                    styles.gridPawn,
+                    { backgroundColor: colors[token.player], borderColor: active ? C.gold : '#FFFFFF', borderWidth: active ? 2 : 0.7, opacity: active ? 1 : 0.95 }
+                  ]}
+                />
+              );
+            })}
+          </View>
+        )}
       </View>
-    </View>
-  );
+    );
+  };
+
   return (
-    <View style={styles.board}>
-      <View style={styles.boardRow}>
-        <Tile color={C.red}><View style={styles.homePawns}>{homePawns[0].map(item => <PawnDot key={item.pawn} color={C.red} selected={game.currentPlayer === 0 && game.validPawns.includes(item.pawn)} disabled={game.currentPlayer !== 0 || !game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[0].length}/4 sortis</Text></Tile>
-        <View style={styles.trackVertical}>
-          {Array.from({ length: 6 }, (_, i) => trackCell(i, i === 1 ? '#F9D7D2' : null))}
+    <View style={styles.boardGrid}>
+      {Array.from({ length: 15 }, (_, row) => (
+        <View key={row} style={styles.gridRow}>
+          {Array.from({ length: 15 }, (_, col) => renderCell(row, col))}
         </View>
-        <Tile color={C.blue}><View style={styles.homePawns}>{homePawns[1].map(item => <PawnDot key={item.pawn} color={C.blue} selected={game.currentPlayer === 1 && game.validPawns.includes(item.pawn)} disabled={game.currentPlayer !== 1 || !game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[1].length}/4 sortis</Text></Tile>
-      </View>
-      <View style={styles.boardMiddle}>
-        <View style={styles.trackHorizontal}>
-          {Array.from({ length: 6 }, (_, i) => trackCell(6 + i, i === 4 ? '#D9E9FF' : null))}
-        </View>
-        <View style={styles.centerStar}><Text style={styles.star}>✦</Text><Text style={styles.centerText}>MALI</Text></View>
-        <View style={styles.trackHorizontal}>
-          {Array.from({ length: 6 }, (_, i) => trackCell(12 + i, i === 1 ? '#DFF5E8' : null))}
-        </View>
-      </View>
-      <View style={styles.boardRow}>
-        <Tile color={C.yellow}><View style={styles.homePawns}>{homePawns[2].map(item => <PawnDot key={item.pawn} color={C.yellow} selected={game.currentPlayer === 2 && game.validPawns.includes(item.pawn)} disabled={game.currentPlayer !== 2 || !game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[2].length}/4 sortis</Text></Tile>
-        <View style={styles.trackVertical}>
-          {Array.from({ length: 6 }, (_, i) => trackCell(18 + i, i === 4 ? '#FFF0C4' : null))}
-        </View>
-        <Tile color={C.green}><View style={styles.homePawns}>{homePawns[3].map(item => <PawnDot key={item.pawn} color={C.green} selected={game.currentPlayer === 3 && game.validPawns.includes(item.pawn)} disabled={game.currentPlayer !== 3 || !game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[3].length}/4 sortis</Text></Tile>
-      </View>
+      ))}
     </View>
   );
 }
@@ -282,7 +331,12 @@ const styles = StyleSheet.create({
   footer: { color: '#62796B', fontSize: 9, textAlign: 'center', marginTop: 25, letterSpacing: 1 },
   gameHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }, back: { color: C.green, fontWeight: '800' }, round: { color: C.muted, fontWeight: '800' },
   players: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 }, playerPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#274232', borderRadius: 20, paddingVertical: 7, paddingHorizontal: 10 }, dot: { width: 9, height: 9, borderRadius: 5 }, playerText: { color: C.cream, fontSize: 11, fontWeight: '800' },
-  board: { backgroundColor: C.cream, padding: 5, borderRadius: 12, aspectRatio: 1, width: '100%', overflow: 'hidden' },
+  boardGrid: { width: '100%', aspectRatio: 1, backgroundColor: C.cream, padding: 3, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: C.gold },
+  gridRow: { flex: 1, flexDirection: 'row' },
+  gridCell: { flex: 1, borderWidth: 0.35, borderColor: '#B9B3A4', alignItems: 'center', justifyContent: 'center' },
+  gridTokens: { width: '100%', height: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 1 },
+  gridPawn: { width: '43%', height: '43%', borderRadius: 20, borderWidth: 1 },
+  centerMark: { fontSize: 7 },
   homePawns: { width: '76%', aspectRatio: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 8, padding: 7, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   pawnDot: { width: 25, height: 25, borderRadius: 13, alignItems: 'center', justifyContent: 'center', elevation: 2 },
   homeCount: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 0.3 }, boardRow: { flex: 1, flexDirection: 'row' }, tile: { flex: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', gap: 13, margin: 2 }, homeEmoji: { color: '#FFFFFF', fontSize: 25, fontWeight: '900' }, trackVertical: { flex: 1, justifyContent: 'space-around', alignItems: 'stretch' }, trackCell: { flex: 1, backgroundColor: '#FFFFFF', borderWidth: 0.5, borderColor: '#D4D4D4', margin: 1 }, boardMiddle: { flex: 1, flexDirection: 'row' }, trackHorizontal: { flex: 2, flexDirection: 'column', justifyContent: 'space-around' }, centerStar: { flex: 2, backgroundColor: '#E8E2D1', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#C6BFAF' }, star: { fontSize: 35, color: C.gold }, centerText: { color: '#25372C', fontWeight: '900', letterSpacing: 2, fontSize: 11 },
