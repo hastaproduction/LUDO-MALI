@@ -35,6 +35,7 @@ const translations = {
 
 const colors = [C.red, C.blue, C.yellow, C.green];
 const labels = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4'];
+const AVATAR_SHOP = [{ emoji: '🐘', price: 100, name: 'Éléphant' }, { emoji: '🦅', price: 120, name: 'Aigle' }, { emoji: '🐆', price: 150, name: 'Panthère' }, { emoji: '👑', price: 250, name: 'Roi' }, { emoji: '⚽', price: 80, name: 'Champion' }, { emoji: '🎯', price: 80, name: 'Précision' }, { emoji: '🎲', price: 80, name: 'Chance' }, { emoji: '🇲🇱', price: 50, name: 'Drapeau du Mali' }];
 
 function PawnDot({ color, selected, disabled = false, onPress }) {
   return (
@@ -141,6 +142,10 @@ export default function App() {
   const [wins, setWins] = useState(0);
   const [gamesPlayed, setGamesPlayed] = useState(0);
   const [points, setPoints] = useState(0);
+  const [coins, setCoins] = useState(300);
+  const [ownedAvatars, setOwnedAvatars] = useState(['🦁', '😎']);
+  const [dailyBonusClaimed, setDailyBonusClaimed] = useState(false);
+  const [shopMessage, setShopMessage] = useState('');
   const resultRecorded = useRef(false);
   const [isRolling, setIsRolling] = useState(false);
   const diceAnimation = useRef(new Animated.Value(0)).current;
@@ -164,6 +169,7 @@ export default function App() {
       if (game.winner === 0) {
         setWins(value => value + 1);
         setPoints(value => value + 100);
+        setCoins(value => value + 100);
       }
     }
   }, [screen, game.status, game.winner]);
@@ -204,6 +210,28 @@ export default function App() {
     setGame(current => movePawn(current, index));
   }
 
+  function claimDailyBonus() {
+    if (dailyBonusClaimed) return;
+    setCoins(value => value + 100);
+    setDailyBonusClaimed(true);
+  }
+
+  function buyAvatar(item) {
+    if (ownedAvatars.includes(item.emoji)) {
+      setPlayerAvatar(item.emoji);
+      setShopMessage(`${item.name} est déjà à toi !`);
+      return;
+    }
+    if (coins < item.price) {
+      setShopMessage('Pas assez de pièces. Continue à jouer pour en gagner.');
+      return;
+    }
+    setCoins(value => value - item.price);
+    setOwnedAvatars(value => [...value, item.emoji]);
+    setPlayerAvatar(item.emoji);
+    setShopMessage(`${item.name} acheté ! Il est maintenant ton avatar.`);
+  }
+
   function passTurn() {
     setGame(current => skipTurn(current));
   }
@@ -220,7 +248,35 @@ export default function App() {
           <View style={styles.flag}><Text style={{ fontSize: 20 }}>🇲🇱</Text></View>
         </View>
 
-        {screen === 'profile' ? (
+        {screen === 'shop' ? (
+          <>
+            <View style={styles.gameHeader}>
+              <Pressable onPress={() => setScreen('home')}><Text style={styles.back}>‹ {t.back}</Text></Pressable>
+              <Text style={styles.section}>BOUTIQUE D’AVATARS</Text>
+              <Text style={styles.round}>🪙 {coins}</Text>
+            </View>
+            <View style={styles.shopIntro}>
+              <Text style={styles.shopIntroTitle}>Personnalise ton style !</Text>
+              <Text style={styles.shopIntroText}>Débloque des avatars avec tes pièces virtuelles.</Text>
+            </View>
+            <View style={styles.shopGrid}>
+              {AVATAR_SHOP.map(item => {
+                const owned = ownedAvatars.includes(item.emoji);
+                return (
+                  <View key={item.emoji} style={styles.shopItem}>
+                    <Text style={styles.shopEmoji}>{item.emoji}</Text>
+                    <Text style={styles.shopName}>{item.name}</Text>
+                    <Text style={styles.shopPrice}>{owned ? 'DÉBLOQUÉ' : `🪙 ${item.price}`}</Text>
+                    <Pressable style={[styles.shopButton, owned && styles.shopOwned]} onPress={() => buyAvatar(item)}>
+                      <Text style={[styles.shopButtonText, owned && styles.shopOwnedText]}>{owned ? (playerAvatar === item.emoji ? 'ÉQUIPÉ' : 'ÉQUIPER') : 'ACHETER'}</Text>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+            {!!shopMessage && <Text style={styles.note}>{shopMessage}</Text>}
+          </>
+        ) : screen === 'profile' ? (
           <>
             <View style={styles.gameHeader}>
               <Pressable onPress={() => setScreen('home')}><Text style={styles.back}>‹ {t.back}</Text></Pressable>
@@ -237,7 +293,7 @@ export default function App() {
             <TextInput value={playerName} onChangeText={setPlayerName} maxLength={18} placeholder="Entre ton pseudo" placeholderTextColor={C.muted} style={styles.nameInput} />
             <Text style={styles.fieldLabel}>CHOISIR UN AVATAR</Text>
             <View style={styles.avatarGrid}>
-              {['🦁','🐘','🦅','🐆','👑','⚽','🎯','🎲','🇲🇱','😎'].map(avatar => (
+              {ownedAvatars.map(avatar => (
                 <Pressable key={avatar} onPress={() => setPlayerAvatar(avatar)} style={[styles.avatarChoice, playerAvatar === avatar && styles.avatarSelected]}><Text style={styles.avatarChoiceText}>{avatar}</Text></Pressable>
               ))}
             </View>
@@ -260,6 +316,15 @@ export default function App() {
                 <Text style={styles.primaryText}>{t.play}  →</Text>
               </Pressable>
             </View>
+            <View style={styles.walletBar}>
+              <View><Text style={styles.walletLabel}>TON PORTE-MONNAIE</Text><Text style={styles.walletCoins}>🪙 {coins} pièces</Text></View>
+              <Pressable style={[styles.bonusButton, dailyBonusClaimed && styles.bonusClaimed]} onPress={claimDailyBonus} disabled={dailyBonusClaimed}><Text style={styles.bonusButtonText}>{dailyBonusClaimed ? 'BONUS REÇU ✓' : 'BONUS +100'}</Text></Pressable>
+            </View>
+            <Pressable style={styles.menuCard} onPress={() => { setShopMessage(''); setScreen('shop'); }}>
+              <Text style={styles.menuIcon}>🛍️</Text>
+              <View style={{ flex: 1 }}><Text style={styles.menuTitle}>Boutique d’avatars</Text><Text style={styles.menuSub}>Débloque de nouveaux styles avec tes pièces</Text></View>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
             <Text style={styles.section}>{t.quick.toUpperCase()}</Text>
             <Pressable style={styles.menuCard} onPress={startGame}>
               <Text style={styles.menuIcon}>🎮</Text>
@@ -401,6 +466,11 @@ const styles = StyleSheet.create({
   difficultyHint: { color: C.muted, fontSize: 10, marginTop: 9 },
   menuIcon: { fontSize: 25 }, menuTitle: { color: C.cream, fontSize: 14, fontWeight: '800' }, menuSub: { color: C.muted, fontSize: 11, marginTop: 4 }, arrow: { color: C.gold, fontSize: 28 }, lock: { fontSize: 17 },
   stats: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: C.panel, padding: 18, borderRadius: 17, marginBottom: 20 },
+  walletBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.panel, borderWidth: 1, borderColor: '#5A4B25', borderRadius: 15, padding: 14, marginBottom: 12 },
+  walletLabel: { color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 1 }, walletCoins: { color: C.gold, fontSize: 18, fontWeight: '900', marginTop: 4 },
+  bonusButton: { backgroundColor: C.gold, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 }, bonusClaimed: { backgroundColor: C.panel2 }, bonusButtonText: { color: C.bg, fontSize: 10, fontWeight: '900' },
+  shopIntro: { backgroundColor: C.panel, padding: 17, borderRadius: 16, marginBottom: 15, borderWidth: 1, borderColor: '#244B36' }, shopIntroTitle: { color: C.cream, fontSize: 18, fontWeight: '900' }, shopIntroText: { color: C.muted, fontSize: 11, marginTop: 5 },
+  shopGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }, shopItem: { width: '48%', backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: '#345342', padding: 12, alignItems: 'center' }, shopEmoji: { fontSize: 39, marginVertical: 5 }, shopName: { color: C.cream, fontWeight: '800', fontSize: 12 }, shopPrice: { color: C.gold, fontSize: 10, fontWeight: '900', marginTop: 6 }, shopButton: { backgroundColor: C.green, borderRadius: 9, paddingVertical: 9, width: '100%', alignItems: 'center', marginTop: 9 }, shopOwned: { backgroundColor: C.panel2, borderWidth: 1, borderColor: '#45634F' }, shopButtonText: { color: C.bg, fontSize: 10, fontWeight: '900' }, shopOwnedText: { color: C.gold },
   profileCard: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: C.panel, borderRadius: 17, padding: 15, marginBottom: 18, borderWidth: 1, borderColor: '#244B36' },
   profileCardAvatar: { fontSize: 32, width: 48, textAlign: 'center' },
   profileHero: { alignItems: 'center', backgroundColor: C.panel, borderRadius: 20, padding: 22, marginBottom: 22, borderWidth: 1, borderColor: '#244B36' },
