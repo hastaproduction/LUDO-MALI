@@ -113,3 +113,25 @@ test('un indice de pion invalide ne modifie pas la partie', () => {
   const game = { ...createGame(), dice: 6, validPawns: [0] };
   assert.equal(movePawn(game, 9), game);
 });
+
+
+test('l’intelligence artificielle choisit de sortir un pion avec un six', () => {
+  const game = roll(createGame(), () => 0.99);
+  assert.equal(chooseAIPawn(game), 0);
+});
+
+test('l’intelligence artificielle privilégie une capture possible', () => {
+  const game = createGame();
+  game.pawns[1][0] = 0;
+  game.pawns[2][0] = 40;
+  game.dice = 1;
+  game.validPawns = [0];
+  assert.equal(chooseAIPawn(game), 0);
+});
+
+test('l’intelligence artificielle ne choisit aucun pion sans mouvement', () => {
+  const game = createGame();
+  game.dice = 3;
+  game.validPawns = [];
+  assert.equal(chooseAIPawn(game), null);
+});
