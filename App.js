@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { createGame, roll as rollGame, movePawn, skipTurn } from './game/engine';
+import { createGame, roll as rollGame, movePawn, skipTurn, getTrackIndex } from './game/engine';
 import {
   SafeAreaView,
   View,
@@ -32,35 +32,61 @@ const translations = {
 const colors = [C.red, C.blue, C.yellow, C.green];
 const labels = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4'];
 
+function PawnDot({ color, selected, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.pawnDot, { backgroundColor: color, borderColor: selected ? C.gold : '#FFFFFF', borderWidth: selected ? 3 : 1 }]}>
+      <View style={styles.pawnShine} />
+    </Pressable>
+  );
+}
+
 function Tile({ color, children }) {
   return <View style={[styles.tile, { backgroundColor: color }]}>{children}</View>;
 }
 
-function Board() {
+function Board({ game, onChoosePawn }) {
+  const trackPawns = Array.from({ length: 24 }, () => []);
+  game.pawns.forEach((row, player) => row.forEach((progress, pawn) => {
+    if (progress >= 0 && progress <= 50) {
+      const track = getTrackIndex(player, progress);
+      const cell = Math.floor(track * 24 / 52);
+      trackPawns[cell].push({ player, pawn });
+    }
+  }));
+  const homePawns = game.pawns.map((row, player) => row
+    .map((progress, pawn) => ({ progress, pawn }))
+    .filter(item => item.progress === -1));
+  const trackCell = (index, tint) => (
+    <View key={index} style={[styles.trackCell, tint && { backgroundColor: tint }]}>
+      <View style={styles.trackTokens}>
+        {trackPawns[index].slice(0, 4).map(token => <View key={token.player + '-' + token.pawn} style={[styles.miniPawn, { backgroundColor: colors[token.player] }]} />)}
+      </View>
+    </View>
+  );
   return (
     <View style={styles.board}>
       <View style={styles.boardRow}>
-        <Tile color={C.red}><Text style={styles.homeEmoji}>● ●</Text><Text style={styles.homeEmoji}>● ●</Text></Tile>
+        <Tile color={C.red}><View style={styles.homePawns}>{homePawns[0].map(item => <PawnDot key={item.pawn} color={C.red} selected={game.currentPlayer === 0 && game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[0].length}/4 sortis</Text></Tile>
         <View style={styles.trackVertical}>
-          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.trackCell, i === 1 && { backgroundColor: '#F9D7D2' }]} />)}
+          {Array.from({ length: 6 }, (_, i) => trackCell(i, i === 1 ? '#F9D7D2' : null))}
         </View>
-        <Tile color={C.blue}><Text style={styles.homeEmoji}>● ●</Text><Text style={styles.homeEmoji}>● ●</Text></Tile>
+        <Tile color={C.blue}><View style={styles.homePawns}>{homePawns[1].map(item => <PawnDot key={item.pawn} color={C.blue} selected={game.currentPlayer === 1 && game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[1].length}/4 sortis</Text></Tile>
       </View>
       <View style={styles.boardMiddle}>
         <View style={styles.trackHorizontal}>
-          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.trackCell, i === 4 && { backgroundColor: '#D9E9FF' }]} />)}
+          {Array.from({ length: 6 }, (_, i) => trackCell(6 + i, i === 4 ? '#D9E9FF' : null))}
         </View>
         <View style={styles.centerStar}><Text style={styles.star}>✦</Text><Text style={styles.centerText}>MALI</Text></View>
         <View style={styles.trackHorizontal}>
-          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.trackCell, i === 1 && { backgroundColor: '#DFF5E8' }]} />)}
+          {Array.from({ length: 6 }, (_, i) => trackCell(12 + i, i === 1 ? '#DFF5E8' : null))}
         </View>
       </View>
       <View style={styles.boardRow}>
-        <Tile color={C.yellow}><Text style={styles.homeEmoji}>● ●</Text><Text style={styles.homeEmoji}>● ●</Text></Tile>
+        <Tile color={C.yellow}><View style={styles.homePawns}>{homePawns[2].map(item => <PawnDot key={item.pawn} color={C.yellow} selected={game.currentPlayer === 2 && game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[2].length}/4 sortis</Text></Tile>
         <View style={styles.trackVertical}>
-          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.trackCell, i === 4 && { backgroundColor: '#FFF0C4' }]} />)}
+          {Array.from({ length: 6 }, (_, i) => trackCell(18 + i, i === 4 ? '#FFF0C4' : null))}
         </View>
-        <Tile color={C.green}><Text style={styles.homeEmoji}>● ●</Text><Text style={styles.homeEmoji}>● ●</Text></Tile>
+        <Tile color={C.green}><View style={styles.homePawns}>{homePawns[3].map(item => <PawnDot key={item.pawn} color={C.green} selected={game.currentPlayer === 3 && game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[3].length}/4 sortis</Text></Tile>
       </View>
     </View>
   );
@@ -153,7 +179,7 @@ export default function App() {
             <View style={styles.players}>
               {colors.map((color, i) => <View key={i} style={[styles.playerPill, turn === i && { borderColor: color, backgroundColor: '#1D3B2C' }]}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={styles.playerText}>J{i + 1}</Text></View>)}
             </View>
-            <Board />
+            <Board game={game} onChoosePawn={choosePawn} />
             <View style={styles.dicePanel}>
               <View><Text style={styles.turnLabel}>{t.turn.toUpperCase()}</Text><Text style={styles.turnName}>{labels[turn]}</Text></View>
               <View style={styles.die}><Text style={styles.dieText}>{game.dice ? ['⚀','⚁','⚂','⚃','⚄','⚅'][dice - 1] : '—'}</Text></View>
