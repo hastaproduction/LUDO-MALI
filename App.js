@@ -161,10 +161,12 @@ export default function App() {
     if (screen === 'game' && game.status === 'finished' && !resultRecorded.current) {
       resultRecorded.current = true;
       setGamesPlayed(value => value + 1);
-      setWins(value => value + 1);
-      setPoints(value => value + 100);
+      if (game.winner === 0) {
+        setWins(value => value + 1);
+        setPoints(value => value + 100);
+      }
     }
-  }, [screen, game.status]);
+  }, [screen, game.status, game.winner]);
 
   useEffect(() => {
     if (screen !== 'game' || gameMode !== 'ai' || game.status !== 'playing' || game.currentPlayer === 0) return;
