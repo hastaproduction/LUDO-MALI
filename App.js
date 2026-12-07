@@ -34,9 +34,9 @@ const translations = {
 const colors = [C.red, C.blue, C.yellow, C.green];
 const labels = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4'];
 
-function PawnDot({ color, selected, onPress }) {
+function PawnDot({ color, selected, disabled = false, onPress }) {
   return (
-    <Pressable onPress={onPress} style={[styles.pawnDot, { backgroundColor: color, borderColor: selected ? C.gold : '#FFFFFF', borderWidth: selected ? 3 : 1 }]}>
+    <Pressable disabled={disabled} onPress={onPress} style={[styles.pawnDot, { backgroundColor: color, borderColor: selected ? C.gold : '#FFFFFF', borderWidth: selected ? 3 : 1, opacity: disabled ? 0.75 : 1 }]}>
       <View style={styles.pawnShine} />
     </Pressable>
   );
@@ -70,11 +70,11 @@ function Board({ game, onChoosePawn }) {
   return (
     <View style={styles.board}>
       <View style={styles.boardRow}>
-        <Tile color={C.red}><View style={styles.homePawns}>{homePawns[0].map(item => <PawnDot key={item.pawn} color={C.red} selected={game.currentPlayer === 0 && game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[0].length}/4 sortis</Text></Tile>
+        <Tile color={C.red}><View style={styles.homePawns}>{homePawns[0].map(item => <PawnDot key={item.pawn} color={C.red} selected={game.currentPlayer === 0 && game.validPawns.includes(item.pawn)} disabled={game.currentPlayer !== 0 || !game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[0].length}/4 sortis</Text></Tile>
         <View style={styles.trackVertical}>
           {Array.from({ length: 6 }, (_, i) => trackCell(i, i === 1 ? '#F9D7D2' : null))}
         </View>
-        <Tile color={C.blue}><View style={styles.homePawns}>{homePawns[1].map(item => <PawnDot key={item.pawn} color={C.blue} selected={game.currentPlayer === 1 && game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[1].length}/4 sortis</Text></Tile>
+        <Tile color={C.blue}><View style={styles.homePawns}>{homePawns[1].map(item => <PawnDot key={item.pawn} color={C.blue} selected={game.currentPlayer === 1 && game.validPawns.includes(item.pawn)} disabled={game.currentPlayer !== 1 || !game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[1].length}/4 sortis</Text></Tile>
       </View>
       <View style={styles.boardMiddle}>
         <View style={styles.trackHorizontal}>
@@ -86,11 +86,11 @@ function Board({ game, onChoosePawn }) {
         </View>
       </View>
       <View style={styles.boardRow}>
-        <Tile color={C.yellow}><View style={styles.homePawns}>{homePawns[2].map(item => <PawnDot key={item.pawn} color={C.yellow} selected={game.currentPlayer === 2 && game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[2].length}/4 sortis</Text></Tile>
+        <Tile color={C.yellow}><View style={styles.homePawns}>{homePawns[2].map(item => <PawnDot key={item.pawn} color={C.yellow} selected={game.currentPlayer === 2 && game.validPawns.includes(item.pawn)} disabled={game.currentPlayer !== 2 || !game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[2].length}/4 sortis</Text></Tile>
         <View style={styles.trackVertical}>
           {Array.from({ length: 6 }, (_, i) => trackCell(18 + i, i === 4 ? '#FFF0C4' : null))}
         </View>
-        <Tile color={C.green}><View style={styles.homePawns}>{homePawns[3].map(item => <PawnDot key={item.pawn} color={C.green} selected={game.currentPlayer === 3 && game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[3].length}/4 sortis</Text></Tile>
+        <Tile color={C.green}><View style={styles.homePawns}>{homePawns[3].map(item => <PawnDot key={item.pawn} color={C.green} selected={game.currentPlayer === 3 && game.validPawns.includes(item.pawn)} disabled={game.currentPlayer !== 3 || !game.validPawns.includes(item.pawn)} onPress={() => onChoosePawn(item.pawn)} />)}</View><Text style={styles.homeCount}>{4 - homePawns[3].length}/4 sortis</Text></Tile>
       </View>
     </View>
   );
