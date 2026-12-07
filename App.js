@@ -18,11 +18,11 @@ import {
 } from 'react-native';
 
 const C = {
-  bg: '#08140F',
-  panel: '#10251B',
-  panel2: '#173426',
-  green: '#20C878',
-  gold: '#F6C85F',
+  bg: '#050B08',
+  panel: '#0D1B14',
+  panel2: '#14291E',
+  green: '#22E58B',
+  gold: '#F4C96B',
   cream: '#F8F4E8',
   muted: '#A9BBAF',
   red: '#F05A55',
@@ -659,18 +659,25 @@ const styles = StyleSheet.create({
   signedInText: { color: C.cream, fontSize: 11, marginBottom: 7 },
   container: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 44 },
   
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 26, paddingHorizontal: 2 }, 
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 30, paddingHorizontal: 3, paddingTop: 8 },
+   
   eyebrow: { color: C.green, fontSize: 10, letterSpacing: 2.2, fontWeight: '900', marginBottom: 5 }, 
   logo: { color: C.cream, fontSize: 34, fontWeight: '900', letterSpacing: 1.3 }, 
   flag: { width: 52, height: 52, borderRadius: 18, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#42664F', elevation: 5 }, 
-  hero: { backgroundColor: '#123322', borderRadius: 28, padding: 26, alignItems: 'center', borderWidth: 1, borderColor: '#3B6B4C', marginBottom: 26, elevation: 8, shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 7 } }, 
-  heroIcon: { fontSize: 58, marginBottom: 12 }, 
-  heroTitle: { color: C.cream, fontSize: 28, fontWeight: '900', letterSpacing: 0.3 }, 
-  heroSub: { color: '#C1D2C6', fontSize: 13, lineHeight: 20, textAlign: 'center', marginTop: 8, marginBottom: 18, paddingHorizontal: 8 }, 
-  primary: { backgroundColor: C.green, borderRadius: 17, minHeight: 58, alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 12, elevation: 5, shadowColor: C.green, shadowOpacity: 0.24, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }, 
+  hero: { backgroundColor: '#102D1E', borderRadius: 30, padding: 28, alignItems: 'center', borderWidth: 1.5, borderColor: '#B58A3B', marginBottom: 28, elevation: 12, shadowColor: '#19D77A', shadowOpacity: 0.20, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } },
+   
+  heroIcon: { fontSize: 66, marginBottom: 14, textShadowColor: '#E8B84D', textShadowRadius: 18 },
+   
+  heroTitle: { color: '#FFF8E8', fontSize: 30, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
+   
+  heroSub: { color: '#C5D8CB', fontSize: 13, lineHeight: 21, textAlign: 'center', marginTop: 10, marginBottom: 20, paddingHorizontal: 10 },
+   
+  primary: { backgroundColor: C.green, borderRadius: 18, minHeight: 60, alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 12, elevation: 8, shadowColor: C.green, shadowOpacity: 0.34, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, borderWidth: 1, borderColor: '#8BFFBF' },
+   
   primaryText: { color: '#052012', fontWeight: '900', fontSize: 15, letterSpacing: 1.2 }, 
   section: { color: C.gold, fontWeight: '900', fontSize: 11, letterSpacing: 1.7, marginBottom: 13, marginTop: 10 }, 
-  menuCard: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: '#10291D', borderRadius: 20, padding: 17, marginBottom: 12, borderWidth: 1, borderColor: '#2B5139', elevation: 3, shadowColor: '#000000', shadowOpacity: 0.16, shadowRadius: 7, shadowOffset: { width: 0, height: 3 } }, 
+  menuCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#0E2117', borderRadius: 22, padding: 18, marginBottom: 13, borderWidth: 1, borderColor: '#315B42', elevation: 5, shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+   
   difficultyPanel: { backgroundColor: C.panel, borderRadius: 19, padding: 15, marginBottom: 20, borderWidth: 1, borderColor: '#315B40' }, 
   difficultyTitle: { color: C.gold, fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 10 },
   difficultyRow: { flexDirection: 'row', gap: 7 },
@@ -681,7 +688,7 @@ const styles = StyleSheet.create({
   difficultyHint: { color: C.muted, fontSize: 10, marginTop: 9 },
   menuIcon: { fontSize: 25 }, menuTitle: { color: C.cream, fontSize: 14, fontWeight: '800' }, menuSub: { color: C.muted, fontSize: 11, marginTop: 4 }, arrow: { color: C.gold, fontSize: 28 }, lock: { fontSize: 17 },
   stats: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: C.panel, padding: 18, borderRadius: 17, marginBottom: 20 },
-  walletBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#211F16', borderWidth: 1, borderColor: '#806A31', borderRadius: 19, padding: 16, marginBottom: 14, elevation: 3 }, 
+  walletBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#211B0D', borderWidth: 1.5, borderColor: '#B58A3B', borderRadius: 21, padding: 18, marginBottom: 16, elevation: 6, shadowColor: '#D6A94C', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }, 
   walletLabel: { color: C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 1 }, walletCoins: { color: C.gold, fontSize: 18, fontWeight: '900', marginTop: 4 },
   bonusButton: { backgroundColor: C.gold, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 }, bonusClaimed: { backgroundColor: C.panel2 }, bonusButtonText: { color: C.bg, fontSize: 10, fontWeight: '900' },
   shopIntro: { backgroundColor: C.panel, padding: 17, borderRadius: 16, marginBottom: 15, borderWidth: 1, borderColor: '#244B36' }, shopIntroTitle: { color: C.cream, fontSize: 18, fontWeight: '900' }, shopIntroText: { color: C.muted, fontSize: 11, marginTop: 5 },
