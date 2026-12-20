@@ -92,24 +92,37 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
     const tokens = occupants.get(key) || [];
     const trackIndex = TRACK_CELLS.findIndex(([r, c]) => r === row && c === col);
     const lanePlayer = HOME_LANES.findIndex(lane => lane.some(([r, c]) => r === row && c === col));
+    // Orientation du plateau fourni : rouge en haut-gauche, vert en haut-droite,
+    // jaune en bas-droite et bleu en bas-gauche.
     const basePlayer = row < 6 && col < 6 ? 0
-      : row < 6 && col > 8 ? 1
-      : row > 8 && col < 6 ? 2
-      : row > 8 && col > 8 ? 3 : -1;
+      : row < 6 && col > 8 ? 3
+      : row > 8 && col < 6 ? 1
+      : row > 8 && col > 8 ? 2 : -1;
     const baseSlotPlayer = BASE_SLOTS.findIndex(slots => slots.some(([r, c]) => r === row && c === col));
+    const isHouse = basePlayer >= 0;
+    const isInnerHouse = isHouse && row % 9 >= 1 && row % 9 <= 4 && col % 9 >= 1 && col % 9 <= 4;
     const isCenter = row >= 6 && row <= 8 && col >= 6 && col <= 8;
     const isSafe = trackIndex >= 0 && [0,8,13,21,26,34,39,47].includes(trackIndex);
     const isStart = [0,13,26,39].includes(trackIndex);
+
     let backgroundColor = skin.neutral;
-    if (basePlayer >= 0) backgroundColor = skin.base[basePlayer];
-    if (lanePlayer >= 0) backgroundColor = skin.lanes[lanePlayer];
-    if (trackIndex >= 0) backgroundColor = isSafe ? skin.safe : skin.track;
-    if (isCenter) backgroundColor = skin.center;
+    if (isHouse) backgroundColor = skin.base[basePlayer];
+    if (isInnerHouse) backgroundColor = '#FFFDF6';
+    if (lanePlayer >= 0) backgroundColor = colors[lanePlayer];
+    if (trackIndex >= 0) backgroundColor = '#FFFFFF';
+    if (isCenter) {
+      backgroundColor = skin.neutral;
+      if (row === 6 && col === 7) backgroundColor = colors[3];
+      if (row === 7 && col === 8) backgroundColor = colors[2];
+      if (row === 8 && col === 7) backgroundColor = colors[1];
+      if (row === 7 && col === 6) backgroundColor = colors[0];
+      if (row === 7 && col === 7) backgroundColor = '#FFFDF6';
+    }
 
     return (
       <View key={key} style={[
         styles.gridCell,
-        { backgroundColor },
+        { backgroundColor, borderColor: isInnerHouse ? '#FFFDF6' : '#B9B3A4' },
         baseSlotPlayer >= 0 && {
           backgroundColor: '#FFFDF6',
           borderColor: colors[baseSlotPlayer],
@@ -118,14 +131,13 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
           margin: 1.5
         },
         isCenter && row === 7 && col === 7 && {
-          backgroundColor: skin.center,
+          backgroundColor: '#FFFDF6',
           borderColor: skin.border,
-          borderWidth: 1.5
+          borderWidth: 1.5,
+          borderRadius: 99
         }
       ]}>
-        {isCenter && row === 7 && col === 7 ? (
-          <Text style={{ fontSize: 10, fontWeight: '900' }}>🇲🇱</Text>
-        ) : tokens.length > 0 ? (
+        {tokens.length > 0 ? (
           <View style={styles.gridTokens}>
             {tokens.map(token => {
               const active = token.player === game.currentPlayer && game.validPawns.includes(token.pawn);
@@ -151,14 +163,16 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
               );
             })}
           </View>
+        ) : baseSlotPlayer >= 0 ? (
+          <View style={{ width: '42%', height: '42%', borderRadius: 99, backgroundColor: colors[baseSlotPlayer], opacity: 0.18 }} />
         ) : trackIndex >= 0 ? (
           <Text style={{
             color: isStart ? colors[[0,13,26,39].indexOf(trackIndex)] : (isSafe ? skin.border : '#B9B3A4'),
             fontSize: isStart ? 9 : 8,
             fontWeight: '900'
           }}>{isStart ? '➤' : isSafe ? '★' : ''}</Text>
-        ) : baseSlotPlayer >= 0 ? (
-          <View style={{ width: '42%', height: '42%', borderRadius: 99, backgroundColor: colors[baseSlotPlayer], opacity: 0.16 }} />
+        ) : isCenter && row === 7 && col === 7 ? (
+          <Text style={{ fontSize: 9, fontWeight: '900' }}>🇲🇱</Text>
         ) : null}
       </View>
     );
