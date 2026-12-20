@@ -77,8 +77,7 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
       const [row, col] = BASE_SLOTS[player][pawn];
       addToken(row, col, { player, pawn });
     } else if (progress >= 0 && progress <= 50) {
-      const trackIndex = getTrackIndex(player, progress);
-      const [row, col] = TRACK_CELLS[trackIndex];
+      const [row, col] = TRACK_CELLS[getTrackIndex(player, progress)];
       addToken(row, col, { player, pawn });
     } else if (progress >= 51 && progress <= 55) {
       const [row, col] = HOME_LANES[player][progress - 51];
@@ -93,13 +92,14 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
     const tokens = occupants.get(key) || [];
     const trackIndex = TRACK_CELLS.findIndex(([r, c]) => r === row && c === col);
     const lanePlayer = HOME_LANES.findIndex(lane => lane.some(([r, c]) => r === row && c === col));
-    const inRedBase = row < 6 && col < 6;
-    const inBlueBase = row < 6 && col > 8;
-    const inYellowBase = row > 8 && col < 6;
-    const inGreenBase = row > 8 && col > 8;
-    const basePlayer = inRedBase ? 0 : inBlueBase ? 1 : inYellowBase ? 2 : inGreenBase ? 3 : -1;
+    const basePlayer = row < 6 && col < 6 ? 0
+      : row < 6 && col > 8 ? 1
+      : row > 8 && col < 6 ? 2
+      : row > 8 && col > 8 ? 3 : -1;
+    const baseSlotPlayer = BASE_SLOTS.findIndex(slots => slots.some(([r, c]) => r === row && c === col));
     const isCenter = row >= 6 && row <= 8 && col >= 6 && col <= 8;
     const isSafe = trackIndex >= 0 && [0,8,13,21,26,34,39,47].includes(trackIndex);
+    const isStart = [0,13,26,39].includes(trackIndex);
     let backgroundColor = skin.neutral;
     if (basePlayer >= 0) backgroundColor = skin.base[basePlayer];
     if (lanePlayer >= 0) backgroundColor = skin.lanes[lanePlayer];
@@ -107,10 +107,25 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
     if (isCenter) backgroundColor = skin.center;
 
     return (
-      <View key={key} style={[styles.gridCell, { backgroundColor }]}>
+      <View key={key} style={[
+        styles.gridCell,
+        { backgroundColor },
+        baseSlotPlayer >= 0 && {
+          backgroundColor: '#FFFDF6',
+          borderColor: colors[baseSlotPlayer],
+          borderWidth: 1.5,
+          borderRadius: 999,
+          margin: 1.5
+        },
+        isCenter && row === 7 && col === 7 && {
+          backgroundColor: skin.center,
+          borderColor: skin.border,
+          borderWidth: 1.5
+        }
+      ]}>
         {isCenter && row === 7 && col === 7 ? (
-          <Text style={styles.centerMark}>🇲🇱</Text>
-        ) : (
+          <Text style={{ fontSize: 10, fontWeight: '900' }}>🇲🇱</Text>
+        ) : tokens.length > 0 ? (
           <View style={styles.gridTokens}>
             {tokens.map(token => {
               const active = token.player === game.currentPlayer && game.validPawns.includes(token.pawn);
@@ -119,21 +134,38 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
                   key={token.player + '-' + token.pawn}
                   disabled={!active}
                   onPress={() => onChoosePawn(token.pawn)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Pion ${token.pawn + 1}, joueur ${token.player + 1}${active ? ', déplacement possible' : ''}`}
                   style={[
                     styles.gridPawn,
-                    { backgroundColor: colors[token.player], borderColor: active ? C.gold : '#FFFFFF', borderWidth: active ? 2 : 0.7, opacity: active ? 1 : 0.95 }
+                    {
+                      backgroundColor: colors[token.player],
+                      borderColor: active ? C.gold : '#FFFFFF',
+                      borderWidth: active ? 2.5 : 1,
+                      opacity: active ? 1 : 0.98,
+                      elevation: active ? 5 : 2,
+                      transform: [{ scale: active ? 1.08 : 1 }]
+                    }
                   ]}
                 />
               );
             })}
           </View>
-        )}
+        ) : trackIndex >= 0 ? (
+          <Text style={{
+            color: isStart ? colors[[0,13,26,39].indexOf(trackIndex)] : (isSafe ? skin.border : '#B9B3A4'),
+            fontSize: isStart ? 9 : 8,
+            fontWeight: '900'
+          }}>{isStart ? '➤' : isSafe ? '★' : ''}</Text>
+        ) : baseSlotPlayer >= 0 ? (
+          <View style={{ width: '42%', height: '42%', borderRadius: 99, backgroundColor: colors[baseSlotPlayer], opacity: 0.16 }} />
+        ) : null}
       </View>
     );
   };
 
   return (
-    <View style={[styles.boardGrid, { borderColor: skin.border, backgroundColor: skin.neutral } ]}>
+    <View style={[styles.boardGrid, { borderColor: skin.border, backgroundColor: skin.neutral }]}>
       {Array.from({ length: 15 }, (_, row) => (
         <View key={row} style={styles.gridRow}>
           {Array.from({ length: 15 }, (_, col) => renderCell(row, col))}
