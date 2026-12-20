@@ -94,10 +94,10 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
     const lanePlayer = HOME_LANES.findIndex(lane => lane.some(([r, c]) => r === row && c === col));
     // Orientation du plateau fourni : rouge en haut-gauche, vert en haut-droite,
     // jaune en bas-droite et bleu en bas-gauche.
-    const basePlayer = row < 6 && col < 6 ? 0
-      : row < 6 && col > 8 ? 3
-      : row > 8 && col < 6 ? 1
-      : row > 8 && col > 8 ? 2 : -1;
+    const basePlayer = row > 8 && col < 6 ? 0
+      : row > 8 && col > 8 ? 1
+      : row < 6 && col > 8 ? 2
+      : row < 6 && col < 6 ? 3 : -1;
     const baseSlotPlayer = BASE_SLOTS.findIndex(slots => slots.some(([r, c]) => r === row && c === col));
     const isHouse = basePlayer >= 0;
     const isInnerHouse = isHouse && row % 9 >= 1 && row % 9 <= 4 && col % 9 >= 1 && col % 9 <= 4;
@@ -112,10 +112,10 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
     if (trackIndex >= 0) backgroundColor = '#FFFFFF';
     if (isCenter) {
       backgroundColor = skin.neutral;
-      if (row === 6 && col === 7) backgroundColor = colors[3];
-      if (row === 7 && col === 8) backgroundColor = colors[2];
-      if (row === 8 && col === 7) backgroundColor = colors[1];
-      if (row === 7 && col === 6) backgroundColor = colors[0];
+      if (row === 6 && col === 7) backgroundColor = colors[2];
+      if (row === 7 && col === 8) backgroundColor = colors[1];
+      if (row === 8 && col === 7) backgroundColor = colors[0];
+      if (row === 7 && col === 6) backgroundColor = colors[3];
       if (row === 7 && col === 7) backgroundColor = '#FFFDF6';
     }
 
@@ -172,7 +172,7 @@ function Board({ game, onChoosePawn, selectedBoard = 'emerald' }) {
             fontWeight: '900'
           }}>{isStart ? '➤' : isSafe ? '★' : ''}</Text>
         ) : isCenter && row === 7 && col === 7 ? (
-          <Text style={{ fontSize: 9, fontWeight: '900' }}>🇲🇱</Text>
+          <Text style={{ fontSize: 7, fontWeight: '900', color: '#25372C' }}>HOME</Text>
         ) : null}
       </View>
     );
@@ -804,9 +804,9 @@ const styles = StyleSheet.create({
   footer: { color: '#62796B', fontSize: 9, textAlign: 'center', marginTop: 25, letterSpacing: 1 },
   gameHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, paddingVertical: 5 },  back: { color: C.green, fontWeight: '800' }, round: { color: C.muted, fontWeight: '800' },
   players: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 }, playerPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#274232', borderRadius: 20, paddingVertical: 7, paddingHorizontal: 10 }, dot: { width: 9, height: 9, borderRadius: 5 }, playerText: { color: C.cream, fontSize: 11, fontWeight: '800' },
-  boardGrid: { width: '100%', aspectRatio: 1, backgroundColor: C.cream, padding: 4, borderRadius: 16, overflow: 'hidden', borderWidth: 3, borderColor: C.gold, elevation: 8, shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }, 
+  boardGrid: { width: '100%', aspectRatio: 1, backgroundColor: '#FFFFFF', padding: 3, borderRadius: 20, overflow: 'hidden', borderWidth: 2, borderColor: '#D8DDE0', elevation: 10, shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }, 
   gridRow: { flex: 1, flexDirection: 'row' },
-  gridCell: { flex: 1, borderWidth: 0.35, borderColor: '#B9B3A4', alignItems: 'center', justifyContent: 'center' },
+  gridCell: { flex: 1, borderWidth: 0.55, borderColor: '#52616A', alignItems: 'center', justifyContent: 'center' },
   gridTokens: { width: '100%', height: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 1 },
   gridPawn: { width: '78%', height: '78%', borderRadius: 20, borderWidth: 1 },
   centerMark: { fontSize: 7 },
