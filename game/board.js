@@ -7,17 +7,19 @@ export const TRACK_CELLS = [
   [14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
 ];
 
-// Ordre des joueurs : rouge (gauche), bleu (haut), jaune (droite), vert (bas).
+// Orientation identique au plateau 15x15 fourni :
+// rouge en haut-gauche, bleu en bas-gauche, jaune en bas-droite, vert en haut-droite.
+// L'ordre interne du moteur reste : rouge, bleu, jaune, vert.
 export const HOME_LANES = [
   [[7,1],[7,2],[7,3],[7,4],[7,5]],
-  [[1,7],[2,7],[3,7],[4,7],[5,7]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7]],
   [[7,13],[7,12],[7,11],[7,10],[7,9]],
-  [[13,7],[12,7],[11,7],[10,7],[9,7]]
+  [[1,7],[2,7],[3,7],[4,7],[5,7]]
 ];
 
 export const BASE_SLOTS = [
   [[2,2],[2,4],[4,2],[4,4]],
-  [[2,10],[2,12],[4,10],[4,12]],
   [[10,2],[10,4],[12,2],[12,4]],
-  [[10,10],[10,12],[12,10],[12,12]]
+  [[10,10],[10,12],[12,10],[12,12]],
+  [[2,10],[2,12],[4,10],[4,12]]
 ];
